@@ -62,6 +62,40 @@ const moveRecipeDown = (categoryIndex: number, recipeIndex: number) => {
   }
 }
 
+// Dish color palette - 3 muted colors cycling, white text throughout
+// Colors: Slate (neutral), Indigo (muted blue), Teal (muted green)
+const DISH_COLORS = [
+  { bg: 'bg-slate-800', border: 'border-slate-600', header: 'bg-slate-700', text: 'text-white' },
+  { bg: 'bg-indigo-900', border: 'border-indigo-700', header: 'bg-indigo-800', text: 'text-white' },
+  { bg: 'bg-teal-900', border: 'border-teal-700', header: 'bg-teal-800', text: 'text-white' },
+]
+
+// Get color for drawer by index
+const getDishColor = (index: number) => DISH_COLORS[index % DISH_COLORS.length]
+
+// Track expanded dishes (collapsible state)
+const expandedDishes = ref<Set<string>>(new Set())
+
+const toggleDishExpanded = (drawerName: string) => {
+  if (expandedDishes.value.has(drawerName)) {
+    expandedDishes.value.delete(drawerName)
+  } else {
+    expandedDishes.value.add(drawerName)
+  }
+}
+
+const isDishExpanded = (drawerName: string) => expandedDishes.value.has(drawerName)
+
+// Expand all dishes
+const expandAllDishes = () => {
+  drawers.value.forEach(d => expandedDishes.value.add(d.name))
+}
+
+// Collapse all dishes
+const collapseAllDishes = () => {
+  expandedDishes.value.clear()
+}
+
 // Edit mode state
 const editMode = ref(false)
 
@@ -141,6 +175,13 @@ const toggleItem = (drawerName: string, itemName: string) => {
   if (!drawer) return
   const item = drawer.items.find(i => i.name === itemName)
   if (item) item.checked = !item.checked
+}
+
+const toggleItemLink = (drawerIndex: number, itemIndex: number) => {
+  const item = drawers.value[drawerIndex].items[itemIndex]
+  if (item) {
+    item.linkedToOrder = !item.linkedToOrder
+  }
 }
 
 const clearAll = () => {
@@ -276,6 +317,29 @@ const orderHistory = ref<string[]>([])
 const orderItemText = ref('')
 const showOrderSuggestions = ref(false)
 
+// Computed properties for linked prep items
+const linkedPrepItems = computed(() => {
+  const linked: { name: string, drawerIndex: number, itemIndex: number }[] = []
+  drawers.value.forEach((drawer, drawerIndex) => {
+    drawer.items.forEach((item, itemIndex) => {
+      if (item.linkedToOrder) {
+        linked.push({ name: item.name, drawerIndex, itemIndex })
+      }
+    })
+  })
+  return linked
+})
+
+const displayOrderItems = computed(() => {
+  const linkedNames = new Set(linkedPrepItems.value.map(i => i.name))
+  const manualOnly = orderItems.value.filter(name => !linkedNames.has(name))
+  return [...linkedPrepItems.value.map(i => i.name), ...manualOnly]
+})
+
+const isLinkedItem = (itemName: string) => {
+  return linkedPrepItems.value.some(l => l.name === itemName)
+}
+
 const fetchOrderList = async () => {
   try {
     const items = await $fetch<string[]>('/api/order-list', { cache: 'no-store' })
@@ -346,6 +410,17 @@ const addOrderItem = async (itemText?: string) => {
 const removeOrderItem = (index: number) => {
   orderItems.value.splice(index, 1)
   saveOrderList()
+}
+
+const handleOrderItemClick = (itemName: string) => {
+  // Linked items cannot be removed from Order List (must unpair from Prep List)
+  if (isLinkedItem(itemName)) return
+
+  // Manual item: remove from orderItems
+  const index = orderItems.value.indexOf(itemName)
+  if (index !== -1) {
+    removeOrderItem(index)
+  }
 }
 
 const clearOrderList = () => {
@@ -1421,41 +1496,12 @@ onMounted(checkAuth)
               v-if="!showSelectedOnly"
               icon="i-heroicons-x-circle"
               size="xs"
-              color="primary"
+              color="neutral"
               variant="ghost"
               :disabled="selectedCount === 0"
               @click="clearAll"
             >
               Clear
-            </UButton>
-            <UButton
-              icon="i-heroicons-document-arrow-down"
-              size="xs"
-              color="neutral"
-              variant="ghost"
-              :disabled="selectedCount === 0"
-              @click="exportPdf"
-            >
-              PDF
-            </UButton>
-            <UButton
-              icon="i-heroicons-receipt-percent"
-              size="xs"
-              color="primary"
-              :disabled="selectedCount === 0"
-              @click="printPrepList"
-            >
-              Print
-            </UButton>
-            <UButton
-              icon="i-heroicons-clipboard-document"
-              size="xs"
-              color="neutral"
-              variant="ghost"
-              :disabled="selectedCount === 0"
-              @click="copyPrepListToClipboard"
-            >
-              Copy
             </UButton>
             <UButton
               v-if="!showSelectedOnly"
@@ -1467,240 +1513,396 @@ onMounted(checkAuth)
             >
               Edit
             </UButton>
-            <UButton :loading="saving" icon="i-heroicons-arrow-down-tray" size="xs" color="primary" @click="saveList">Save</UButton>
           </template>
         </div>
       </div>
 
-      <!-- TO DO SECTION (TD) -->
-      <div class="bg-green-50 dark:bg-green-950/30 rounded-lg p-3 border border-green-200 dark:border-green-800">
-        <div class="flex items-center gap-2 mb-3 pb-2 border-b border-green-200 dark:border-green-700 -mx-3 -mt-3 px-3 pt-3 bg-green-500 dark:bg-green-700 rounded-t-lg">
-          <UIcon name="i-heroicons-check-circle" class="w-5 h-5 text-white" />
-          <h2 class="text-sm font-bold uppercase tracking-wide text-white">To Do</h2>
-          <span v-if="selectedCount > 0" class="text-xs text-white/80">({{ selectedCount }} selected)</span>
-        </div>
-
-      <!-- Custom item input with autocomplete -->
-      <div v-if="!editMode && !showSelectedOnly" class="mb-3 relative">
-        <div class="flex gap-2">
-          <div class="relative flex-1">
-            <UInput
-              v-model="customItemText"
-              :maxlength="CUSTOM_ITEM_MAX_LENGTH"
-              placeholder="Add custom item..."
-              class="w-full"
-              @focus="showSuggestions = true"
-              @blur="hideSuggestionsDelayed"
-              @keyup.enter="addCustomItem()"
-            />
-            <!-- Autocomplete dropdown -->
-            <div
-              v-if="showSuggestions && filteredSuggestions.length > 0"
-              class="absolute z-20 w-full mt-1 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg overflow-hidden"
-            >
-              <button
-                v-for="suggestion in filteredSuggestions"
-                :key="`${suggestion.source}-${suggestion.name}`"
-                class="w-full px-3 py-2 text-left text-sm hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex justify-between items-center"
-                :class="{ 'bg-green-50 dark:bg-green-900/20 font-medium': suggestion.name.toLowerCase() === customItemText.trim().toLowerCase() }"
-                @mousedown.prevent="selectSuggestion(suggestion)"
-              >
-                <span>{{ suggestion.name }}</span>
-                <span class="text-[10px] text-gray-400 uppercase">{{ suggestion.source }}</span>
-              </button>
-            </div>
+      <!-- TO DO SECTION (TD) - Redesigned with color-coded collapsible dishes -->
+      <div class="space-y-3">
+        <!-- Header with controls -->
+        <div class="flex items-center justify-between bg-slate-700 rounded-lg px-4 py-3">
+          <div class="flex items-center gap-2">
+            <UIcon name="i-heroicons-check-circle" class="w-6 h-6 text-white" />
+            <h2 class="text-base font-bold uppercase tracking-wide text-white">Prep List</h2>
+            <UBadge v-if="selectedCount > 0" color="neutral" variant="solid" size="sm" class="bg-white/20 text-white">
+              {{ selectedCount }}
+            </UBadge>
           </div>
-          <UButton
-            icon="i-heroicons-plus"
-            color="primary"
-            :disabled="!customItemText.trim()"
-            @click="addCustomItem()"
-          >
-            Add
-          </UButton>
-          <UButton
-            icon="i-heroicons-clock"
-            color="neutral"
-            variant="outline"
-            :disabled="previousItems.length === 0"
-            @click="showPreviousItemsModal = true"
-          >
-            History
-          </UButton>
-        </div>
-      </div>
-
-      <!-- Divider line -->
-      <div v-if="!editMode && !showSelectedOnly" class="border-b border-green-200 dark:border-green-700 my-2"></div>
-
-      <div class="space-y-2">
-        <template v-for="(drawer, drawerIndex) in (editMode ? drawers : filteredDrawers)" :key="drawer.name">
-          <div v-if="editMode || drawer.items.length > 0">
-            <div class="flex items-center justify-between mb-1">
-              <div class="flex items-center gap-1">
-                <div v-if="editMode" class="flex flex-col">
-                  <UButton
-                    icon="i-heroicons-chevron-up"
-                    size="2xs"
-                    variant="ghost"
-                    color="neutral"
-                    :disabled="drawerIndex === 0"
-                    class="!p-0 h-3"
-                    @click="moveDrawerUp(drawerIndex)"
-                  />
-                  <UButton
-                    icon="i-heroicons-chevron-down"
-                    size="2xs"
-                    variant="ghost"
-                    color="neutral"
-                    :disabled="drawerIndex === drawers.length - 1"
-                    class="!p-0 h-3"
-                    @click="moveDrawerDown(drawerIndex)"
-                  />
-                </div>
-                <div class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide">{{ drawer.name }}</div>
-              </div>
-              <div v-if="editMode" class="flex gap-1">
-                <UButton icon="i-heroicons-pencil" size="2xs" variant="ghost" color="primary" @click="openEditDrawer(drawerIndex)" />
-                <UButton icon="i-heroicons-trash" size="2xs" variant="ghost" color="error" @click="deleteDrawer(drawerIndex)" />
-              </div>
-            </div>
-            <div class="flex flex-wrap gap-1">
-              <button
-                v-for="(item, itemIndex) in drawer.items"
-                :key="item.name"
-                class="relative px-2 py-0.5 text-xs rounded-full border transition-all"
-                :class="[
-                  item.checked
-                    ? 'bg-green-500 dark:bg-green-600 border-green-600 dark:border-green-500 text-white font-medium'
-                    : 'bg-gray-100 dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300',
-                  editMode ? 'pr-5' : ''
-                ]"
-                @click="editMode ? openEditItem(drawerIndex, itemIndex) : toggleItem(drawer.name, item.name)"
-              >
-                {{ item.name }}
-                <span
-                  v-if="editMode"
-                  class="absolute right-1 top-1/2 -translate-y-1/2 text-red-500 hover:text-red-700"
-                  @click.stop="deleteItem(drawerIndex, itemIndex)"
-                >
-                  <UIcon name="i-heroicons-x-mark" class="w-3 h-3" />
-                </span>
-              </button>
+          <div class="flex items-center gap-1">
+            <!-- Print, PDF, Copy buttons -->
+            <UButton
+              icon="i-heroicons-clipboard-document"
+              size="xs"
+              color="neutral"
+              variant="ghost"
+              class="text-white hover:bg-white/20"
+              :disabled="selectedCount === 0"
+              @click="copyPrepListToClipboard"
+            />
+            <UButton
+              icon="i-heroicons-document-arrow-down"
+              size="xs"
+              color="neutral"
+              variant="ghost"
+              class="text-white hover:bg-white/20"
+              :disabled="selectedCount === 0"
+              @click="exportPdf"
+            />
+            <UButton
+              icon="i-heroicons-printer"
+              size="xs"
+              color="neutral"
+              variant="ghost"
+              class="text-white hover:bg-white/20"
+              :disabled="selectedCount === 0"
+              @click="printPrepList"
+            />
+            <!-- Expand/Collapse buttons -->
+            <div v-if="!editMode && !showSelectedOnly" class="flex items-center gap-1 ml-2 pl-2 border-l border-white/30">
               <UButton
-                v-if="editMode"
-                icon="i-heroicons-plus"
-                size="2xs"
-                variant="outline"
-                class="rounded-full"
-                @click="openAddItem(drawerIndex)"
+                icon="i-heroicons-arrows-pointing-out"
+                size="xs"
+                color="neutral"
+                variant="ghost"
+                class="text-white hover:bg-white/20"
+                @click="expandAllDishes"
+              />
+              <UButton
+                icon="i-heroicons-arrows-pointing-in"
+                size="xs"
+                color="neutral"
+                variant="ghost"
+                class="text-white hover:bg-white/20"
+                @click="collapseAllDishes"
               />
             </div>
           </div>
-        </template>
-        <UButton
-          v-if="editMode"
-          icon="i-heroicons-plus"
-          variant="outline"
-          class="w-full"
-          @click="openAddDrawer"
-        >
-          Add Section
-        </UButton>
-      </div>
-      </div><!-- End To Do Section -->
-
-      <!-- ORDER LIST SECTION (OL) -->
-      <div v-if="!editMode" class="mt-4 bg-amber-50 dark:bg-amber-950/30 rounded-lg border border-amber-200 dark:border-amber-800 overflow-hidden">
-        <div class="flex items-center justify-between p-3 bg-amber-500 dark:bg-amber-700">
-          <div class="flex items-center gap-2">
-            <UIcon name="i-heroicons-truck" class="w-5 h-5 text-white" />
-            <h2 class="text-sm font-bold uppercase tracking-wide text-white">Order List</h2>
-            <span v-if="orderItems.length > 0" class="text-xs text-white/80">({{ orderItems.length }})</span>
-          </div>
-          <div class="flex items-center gap-1">
-            <UButton
-              v-if="orderItems.length > 0"
-              icon="i-heroicons-receipt-percent"
-              size="xs"
-              color="primary"
-              @click="printOrderList"
-            >
-              Print
-            </UButton>
-            <UButton
-              v-if="orderItems.length > 0"
-              icon="i-heroicons-x-circle"
-              size="xs"
-              color="primary"
-              variant="ghost"
-              @click="clearOrderList"
-            >
-              Clear
-            </UButton>
-          </div>
         </div>
-        <div class="p-3">
 
-        <!-- Order item input with autocomplete -->
-        <div class="mb-3 relative">
+        <!-- Custom item input with autocomplete -->
+        <div v-if="!editMode && !showSelectedOnly" class="relative">
           <div class="flex gap-2">
             <div class="relative flex-1">
               <UInput
-                v-model="orderItemText"
+                v-model="customItemText"
                 :maxlength="CUSTOM_ITEM_MAX_LENGTH"
-                placeholder="Add order item..."
+                placeholder="Add custom item..."
+                size="lg"
                 class="w-full"
-                @focus="showOrderSuggestions = true"
-                @blur="hideOrderSuggestionsDelayed"
-                @keyup.enter="addOrderItem()"
+                @focus="showSuggestions = true"
+                @blur="hideSuggestionsDelayed"
+                @keyup.enter="addCustomItem()"
               />
               <!-- Autocomplete dropdown -->
               <div
-                v-if="showOrderSuggestions && filteredOrderSuggestions.length > 0"
-                class="absolute z-20 w-full mt-1 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg overflow-hidden"
+                v-if="showSuggestions && filteredSuggestions.length > 0"
+                class="absolute z-20 w-full mt-1 bg-slate-800 border border-slate-600 rounded-lg shadow-lg overflow-hidden"
               >
                 <button
-                  v-for="suggestion in filteredOrderSuggestions"
+                  v-for="suggestion in filteredSuggestions"
                   :key="`${suggestion.source}-${suggestion.name}`"
-                  class="w-full px-3 py-2 text-left text-sm hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex justify-between items-center"
-                  :class="{ 'bg-amber-50 dark:bg-amber-900/20 font-medium': suggestion.name.toLowerCase() === orderItemText.trim().toLowerCase() }"
-                  @mousedown.prevent="addOrderItem(suggestion.name)"
+                  class="w-full px-3 py-2.5 text-left text-sm text-white hover:bg-slate-700 transition-colors flex justify-between items-center"
+                  :class="{ 'bg-slate-700 font-medium': suggestion.name.toLowerCase() === customItemText.trim().toLowerCase() }"
+                  @mousedown.prevent="selectSuggestion(suggestion)"
                 >
                   <span>{{ suggestion.name }}</span>
-                  <span class="text-[10px] text-gray-400 uppercase">{{ suggestion.source }}</span>
+                  <span class="text-[10px] text-white/50 uppercase">{{ suggestion.source }}</span>
                 </button>
               </div>
             </div>
             <UButton
               icon="i-heroicons-plus"
               color="primary"
-              :disabled="!orderItemText.trim()"
-              @click="addOrderItem()"
+              size="lg"
+              :disabled="!customItemText.trim()"
+              @click="addCustomItem()"
             >
               Add
+            </UButton>
+            <UButton
+              icon="i-heroicons-clock"
+              color="neutral"
+              variant="outline"
+              size="lg"
+              :disabled="previousItems.length === 0"
+              @click="showPreviousItemsModal = true"
+            />
+          </div>
+        </div>
+
+        <!-- Dish Cards - Color-coded collapsible accordions -->
+        <div class="space-y-3">
+          <template v-for="(drawer, drawerIndex) in (editMode ? drawers : filteredDrawers)" :key="drawer.name">
+            <div
+              v-if="editMode || drawer.items.length > 0"
+              class="rounded-xl border-2 overflow-hidden shadow-sm transition-all"
+              :class="[getDishColor(drawerIndex).bg, getDishColor(drawerIndex).border]"
+            >
+              <!-- Dish Header - Clickable to expand/collapse -->
+              <button
+                class="w-full flex items-center justify-between px-4 py-3 transition-colors"
+                :class="[getDishColor(drawerIndex).header]"
+                @click="!editMode && toggleDishExpanded(drawer.name)"
+              >
+                <div class="flex items-center gap-3">
+                  <!-- Reorder buttons in edit mode -->
+                  <div v-if="editMode" class="flex flex-col -my-1" @click.stop>
+                    <UButton
+                      icon="i-heroicons-chevron-up"
+                      size="2xs"
+                      variant="ghost"
+                      color="neutral"
+                      :disabled="drawerIndex === 0"
+                      class="!p-0 h-4 text-white/80 hover:text-white"
+                      @click="moveDrawerUp(drawerIndex)"
+                    />
+                    <UButton
+                      icon="i-heroicons-chevron-down"
+                      size="2xs"
+                      variant="ghost"
+                      color="neutral"
+                      :disabled="drawerIndex === drawers.length - 1"
+                      class="!p-0 h-4 text-white/80 hover:text-white"
+                      @click="moveDrawerDown(drawerIndex)"
+                    />
+                  </div>
+                  <span class="font-bold text-base text-white">{{ drawer.name }}</span>
+                  <UBadge color="neutral" variant="solid" size="xs" class="bg-white/20 text-white">
+                    {{ drawer.items.filter(i => i.checked).length }}/{{ drawer.items.length }}
+                  </UBadge>
+                </div>
+                <div class="flex items-center gap-2">
+                  <!-- Edit mode buttons -->
+                  <div v-if="editMode" class="flex gap-1" @click.stop>
+                    <UButton icon="i-heroicons-pencil" size="xs" variant="ghost" class="text-white/80 hover:text-white hover:bg-white/20" @click="openEditDrawer(drawerIndex)" />
+                    <UButton icon="i-heroicons-trash" size="xs" variant="ghost" class="text-white/80 hover:text-white hover:bg-white/20" @click="deleteDrawer(drawerIndex)" />
+                  </div>
+                  <!-- Expand/collapse indicator -->
+                  <UIcon
+                    v-if="!editMode"
+                    :name="isDishExpanded(drawer.name) ? 'i-heroicons-chevron-up' : 'i-heroicons-chevron-down'"
+                    class="w-5 h-5 text-white transition-transform"
+                  />
+                </div>
+              </button>
+
+              <!-- Dish Items - Collapsible content -->
+              <div
+                v-if="editMode || isDishExpanded(drawer.name)"
+                class="px-4 py-3 space-y-1"
+              >
+                <!-- Items as checkboxes -->
+                <div
+                  v-for="(item, itemIndex) in drawer.items"
+                  :key="item.name"
+                  class="flex items-center gap-3 py-3 px-4 rounded-lg transition-all border"
+                  :class="[
+                    item.checked
+                      ? 'bg-white/20 border-white/30'
+                      : 'bg-white/10 border-white/20 hover:bg-white/15',
+                    item.linkedToOrder ? 'ring-2 ring-amber-400 ring-offset-1 ring-offset-transparent' : ''
+                  ]"
+                >
+                  <!-- Edit mode: link toggle + edit/delete -->
+                  <template v-if="editMode">
+                    <UButton
+                      :icon="item.linkedToOrder ? 'i-heroicons-link' : 'i-heroicons-link-slash'"
+                      size="xs"
+                      :variant="item.linkedToOrder ? 'solid' : 'ghost'"
+                      :color="item.linkedToOrder ? 'warning' : 'neutral'"
+                      @click="toggleItemLink(drawerIndex, itemIndex)"
+                    />
+                    <span class="flex-1 text-base font-medium text-white">
+                      {{ item.name }}
+                    </span>
+                    <UButton icon="i-heroicons-pencil" size="xs" variant="ghost" class="text-white/70 hover:text-white" @click="openEditItem(drawerIndex, itemIndex)" />
+                    <UButton icon="i-heroicons-trash" size="xs" variant="ghost" class="text-white/70 hover:text-white" @click="deleteItem(drawerIndex, itemIndex)" />
+                  </template>
+                  <!-- Normal mode: checkbox -->
+                  <template v-else>
+                    <UCheckbox
+                      :model-value="item.checked"
+                      :label="item.name"
+                      size="lg"
+                      color="neutral"
+                      :ui="{
+                        label: `text-base font-medium text-white ${item.checked ? 'line-through opacity-60' : ''}`
+                      }"
+                      @update:model-value="toggleItem(drawer.name, item.name)"
+                    />
+                    <UIcon v-if="item.linkedToOrder" name="i-heroicons-link" class="w-4 h-4 text-amber-400 ml-auto" />
+                  </template>
+                </div>
+
+                <!-- Add item button in edit mode -->
+                <UButton
+                  v-if="editMode"
+                  icon="i-heroicons-plus"
+                  size="sm"
+                  variant="outline"
+                  class="w-full mt-2 border-white/30 text-white hover:bg-white/10"
+                  @click="openAddItem(drawerIndex)"
+                >
+                  Add Item
+                </UButton>
+
+                <!-- Empty state -->
+                <div v-if="drawer.items.length === 0" class="text-sm italic py-2 text-white/60">
+                  No items in this dish
+                </div>
+              </div>
+
+              <!-- Collapsed preview - show checked items -->
+              <div
+                v-if="!editMode && !isDishExpanded(drawer.name) && drawer.items.some(i => i.checked)"
+                class="px-4 py-2 border-t border-white/20"
+              >
+                <div class="flex flex-wrap gap-1.5">
+                  <span
+                    v-for="item in drawer.items.filter(i => i.checked)"
+                    :key="item.name"
+                    class="text-xs px-2 py-0.5 rounded-full bg-white/20 font-medium text-white"
+                  >
+                    {{ item.name }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </template>
+
+          <!-- Add Section button in edit mode -->
+          <UButton
+            v-if="editMode"
+            icon="i-heroicons-plus"
+            variant="outline"
+            size="lg"
+            class="w-full"
+            @click="openAddDrawer"
+          >
+            Add New Dish
+          </UButton>
+        </div>
+      </div><!-- End To Do Section -->
+
+      <!-- ORDER LIST SECTION (OL) - Improved design -->
+      <div v-if="!editMode" class="mt-4 bg-amber-900 rounded-xl border-2 border-amber-700 overflow-hidden shadow-sm">
+        <!-- Header -->
+        <div class="flex items-center justify-between px-4 py-3 bg-amber-800">
+          <div class="flex items-center gap-3">
+            <UIcon name="i-heroicons-truck" class="w-6 h-6 text-white" />
+            <h2 class="text-base font-bold uppercase tracking-wide text-white">Order List</h2>
+            <UBadge v-if="displayOrderItems.length > 0" color="neutral" variant="solid" size="sm" class="bg-white/20 text-white">
+              {{ displayOrderItems.length }} items
+            </UBadge>
+          </div>
+          <div class="flex items-center gap-2">
+            <UButton
+              v-if="displayOrderItems.length > 0"
+              icon="i-heroicons-receipt-percent"
+              size="sm"
+              color="neutral"
+              variant="ghost"
+              class="text-white hover:bg-white/20"
+              @click="printOrderList"
+            >
+              Print
+            </UButton>
+            <UButton
+              v-if="displayOrderItems.length > 0"
+              icon="i-heroicons-x-circle"
+              size="sm"
+              color="neutral"
+              variant="ghost"
+              class="text-white hover:bg-white/20"
+              @click="clearOrderList"
+            >
+              Clear
             </UButton>
           </div>
         </div>
 
-        <!-- Divider line -->
-        <div class="border-b border-amber-200 dark:border-amber-700 my-2"></div>
+        <div class="p-4 space-y-3">
+          <!-- Order item input with autocomplete -->
+          <div class="relative">
+            <div class="flex gap-2">
+              <div class="relative flex-1">
+                <UInput
+                  v-model="orderItemText"
+                  :maxlength="CUSTOM_ITEM_MAX_LENGTH"
+                  placeholder="Add order item..."
+                  size="lg"
+                  class="w-full"
+                  @focus="showOrderSuggestions = true"
+                  @blur="hideOrderSuggestionsDelayed"
+                  @keyup.enter="addOrderItem()"
+                />
+                <!-- Autocomplete dropdown -->
+                <div
+                  v-if="showOrderSuggestions && filteredOrderSuggestions.length > 0"
+                  class="absolute z-20 w-full mt-1 bg-amber-800 border border-amber-600 rounded-lg shadow-lg overflow-hidden"
+                >
+                  <button
+                    v-for="suggestion in filteredOrderSuggestions"
+                    :key="`${suggestion.source}-${suggestion.name}`"
+                    class="w-full px-3 py-2.5 text-left text-sm text-white hover:bg-amber-700 transition-colors flex justify-between items-center"
+                    :class="{ 'bg-amber-700 font-medium': suggestion.name.toLowerCase() === orderItemText.trim().toLowerCase() }"
+                    @mousedown.prevent="addOrderItem(suggestion.name)"
+                  >
+                    <span>{{ suggestion.name }}</span>
+                    <span class="text-[10px] text-white/50 uppercase">{{ suggestion.source }}</span>
+                  </button>
+                </div>
+              </div>
+              <UButton
+                icon="i-heroicons-plus"
+                color="neutral"
+                size="lg"
+                class="bg-amber-600 text-white hover:bg-amber-500"
+                :disabled="!orderItemText.trim()"
+                @click="addOrderItem()"
+              >
+                Add
+              </UButton>
+            </div>
+          </div>
 
-        <!-- Order items list -->
-        <div v-if="orderItems.length > 0" class="flex flex-wrap gap-1">
-          <button
-            v-for="(item, index) in orderItems"
-            :key="`order-${index}-${item}`"
-            class="flex items-center gap-1 px-2 py-0.5 text-xs rounded-full border bg-amber-500 dark:bg-amber-600 border-amber-600 dark:border-amber-500 text-white font-medium hover:bg-amber-600 dark:hover:bg-amber-700 transition-colors"
-            @click="removeOrderItem(index)"
-          >
-            {{ item }}
-            <UIcon name="i-heroicons-x-mark" class="w-3 h-3" />
-          </button>
-        </div>
-        <div v-else class="text-xs text-amber-400 dark:text-amber-500 italic">
-          No order items yet
-        </div>
+          <!-- Order items list as cards -->
+          <div v-if="displayOrderItems.length > 0" class="space-y-2">
+            <div
+              v-for="(item, index) in displayOrderItems"
+              :key="`order-${index}-${item}`"
+              class="flex items-center gap-3 px-4 py-3 rounded-lg transition-all"
+              :class="[
+                isLinkedItem(item)
+                  ? 'bg-amber-700/50 border-2 border-amber-600'
+                  : 'bg-amber-800/50 border border-amber-700 hover:bg-amber-700/50 cursor-pointer'
+              ]"
+              @click="handleOrderItemClick(item)"
+            >
+              <UIcon
+                :name="isLinkedItem(item) ? 'i-heroicons-link' : 'i-heroicons-shopping-bag'"
+                class="w-5 h-5 flex-shrink-0 text-white/80"
+              />
+              <span class="flex-1 text-base font-medium text-white">
+                {{ item }}
+              </span>
+              <UBadge v-if="isLinkedItem(item)" color="neutral" variant="subtle" size="xs" class="bg-amber-600 text-white">
+                Linked
+              </UBadge>
+              <UIcon
+                v-if="!isLinkedItem(item)"
+                name="i-heroicons-x-mark"
+                class="w-5 h-5 text-white/60 hover:text-white"
+              />
+            </div>
+          </div>
+
+          <!-- Empty state -->
+          <div v-else class="text-center py-6">
+            <UIcon name="i-heroicons-shopping-bag" class="w-12 h-12 mx-auto text-amber-600 mb-2" />
+            <p class="text-white/80 font-medium">No order items yet</p>
+            <p class="text-sm text-white/60">Add items above or link from the prep list</p>
+          </div>
         </div>
       </div>
 
