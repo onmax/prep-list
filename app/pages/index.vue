@@ -63,11 +63,11 @@ const moveRecipeDown = (categoryIndex: number, recipeIndex: number) => {
 }
 
 // Dish color palette - 3 muted colors cycling, white text throughout
-// Colors: Slate (neutral), Indigo (muted blue), Teal (muted green)
+// Colors: Red (dark), Green (dark), Sky (light blue, dark tone)
 const DISH_COLORS = [
-  { bg: 'bg-slate-800', border: 'border-slate-600', header: 'bg-slate-700', text: 'text-white' },
-  { bg: 'bg-indigo-900', border: 'border-indigo-700', header: 'bg-indigo-800', text: 'text-white' },
-  { bg: 'bg-teal-900', border: 'border-teal-700', header: 'bg-teal-800', text: 'text-white' },
+  { bg: 'bg-red-900', border: 'border-red-700', header: 'bg-red-800', text: 'text-white' },
+  { bg: 'bg-green-900', border: 'border-green-700', header: 'bg-green-800', text: 'text-white' },
+  { bg: 'bg-sky-800', border: 'border-sky-600', header: 'bg-sky-700', text: 'text-white' },
 ]
 
 // Get color for drawer by index
@@ -608,7 +608,11 @@ const printPrepList = () => {
 const copyPrepListToClipboard = async () => {
   const items = drawers.value.flatMap(d => d.items).filter(i => i.checked)
   if (items.length === 0) return
-  const text = items.map(i => `- ${i.name}`).join('\n')
+  const tomorrow = new Date()
+  tomorrow.setDate(tomorrow.getDate() + 1)
+  const dateStr = tomorrow.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
+  const header = `Prep List - ${dateStr}\n\n`
+  const text = header + items.map(i => `- ${i.name}`).join('\n')
   await navigator.clipboard.writeText(text)
 }
 
