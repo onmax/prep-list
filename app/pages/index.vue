@@ -170,17 +170,26 @@ const saveList = async () => {
   }
 }
 
+// Auto-save helper for prep list (matches autoSaveRecipes pattern)
+const autoSaveList = () => {
+  saveList()
+}
+
 const toggleItem = (drawerName: string, itemName: string) => {
   const drawer = drawers.value.find(d => d.name === drawerName)
   if (!drawer) return
   const item = drawer.items.find(i => i.name === itemName)
-  if (item) item.checked = !item.checked
+  if (item) {
+    item.checked = !item.checked
+    autoSaveList()
+  }
 }
 
 const toggleItemLink = (drawerIndex: number, itemIndex: number) => {
   const item = drawers.value[drawerIndex].items[itemIndex]
   if (item) {
     item.linkedToOrder = !item.linkedToOrder
+    autoSaveList()
   }
 }
 
@@ -190,6 +199,7 @@ const clearAll = () => {
       item.checked = false
     })
   })
+  autoSaveList()
 }
 
 // Custom item input
@@ -287,6 +297,7 @@ const addCustomItem = async (itemText?: string) => {
 
   // Save to previous items history (deduplication happens server-side)
   await saveToPreviousItems(textToAdd)
+  autoSaveList()
 }
 
 const selectSuggestion = (suggestion: { name: string, source: string }) => {
@@ -298,6 +309,7 @@ const selectSuggestion = (suggestion: { name: string, source: string }) => {
       existingItem.checked = true
       customItemText.value = ''
       showSuggestions.value = false
+      autoSaveList()
       return
     }
   }
@@ -1334,6 +1346,7 @@ const saveDrawer = () => {
     drawers.value[editingDrawerIndex.value].icon = editingValue.value.icon
   }
   showDrawerModal.value = false
+  autoSaveList()
 }
 
 // Item CRUD
@@ -1396,15 +1409,18 @@ const saveItem = () => {
     drawers.value[editingDrawerIndex.value].items[editingItemIndex.value].name = editingValue.value.name.trim()
   }
   showItemModal.value = false
+  autoSaveList()
 }
 
 // Delete
 const deleteDrawer = (drawerIndex: number) => {
   drawers.value.splice(drawerIndex, 1)
+  autoSaveList()
 }
 
 const deleteItem = (drawerIndex: number, itemIndex: number) => {
   drawers.value[drawerIndex].items.splice(itemIndex, 1)
+  autoSaveList()
 }
 
 // Reorder sections
@@ -1413,6 +1429,7 @@ const moveDrawerUp = (index: number) => {
     const temp = drawers.value[index]
     drawers.value[index] = drawers.value[index - 1]
     drawers.value[index - 1] = temp
+    autoSaveList()
   }
 }
 
@@ -1421,6 +1438,7 @@ const moveDrawerDown = (index: number) => {
     const temp = drawers.value[index]
     drawers.value[index] = drawers.value[index + 1]
     drawers.value[index + 1] = temp
+    autoSaveList()
   }
 }
 
