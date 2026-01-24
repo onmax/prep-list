@@ -73,9 +73,9 @@ const DISH_COLORS = [
 const getDishColor = (index: number) => DISH_COLORS[index % DISH_COLORS.length]
 
 // Get checkbox label class for item (adapts to theme)
-const getItemLabelClass = (drawerIndex: number, checked: boolean) => {
-  const baseClass = `text-base font-medium ${getDishColor(drawerIndex).text}`
-  return checked ? `${baseClass} line-through opacity-60` : baseClass
+const getItemLabelClass = (checked: boolean) => {
+  const baseClass = 'text-base font-medium text-gray-900 dark:text-white'
+  return checked ? `${baseClass} line-through` : baseClass
 }
 
 // Track expanded dishes (collapsible state)
@@ -1725,11 +1725,9 @@ onMounted(checkAuth)
                 <div
                   v-for="(item, itemIndex) in drawer.items"
                   :key="item.name"
-                  class="flex items-center gap-3 py-3 px-4 rounded-lg transition-all border"
+                  class="flex items-center gap-3 py-3 px-4 rounded-lg transition-all bg-default shadow-sm"
                   :class="[
-                    item.checked
-                      ? 'bg-black/10 dark:bg-white/20 border-black/20 dark:border-white/30'
-                      : 'bg-black/5 dark:bg-white/10 border-black/10 dark:border-white/20 hover:bg-black/10 dark:hover:bg-white/15',
+                    item.checked ? 'opacity-60' : 'hover:shadow',
                     item.linkedToOrder ? 'ring-2 ring-amber-400 ring-offset-1 ring-offset-transparent' : ''
                   ]"
                 >
@@ -1742,11 +1740,11 @@ onMounted(checkAuth)
                       :color="item.linkedToOrder ? 'warning' : 'neutral'"
                       @click="toggleItemLink(drawerIndex, itemIndex)"
                     />
-                    <span class="flex-1 text-base font-medium" :class="getDishColor(drawerIndex).text">
+                    <span class="flex-1 text-base font-medium text-gray-900 dark:text-white">
                       {{ item.name }}
                     </span>
-                    <UButton icon="i-heroicons-pencil" size="xs" variant="ghost" class="opacity-70 hover:opacity-100" :class="getDishColor(drawerIndex).text" @click="openEditItem(drawerIndex, itemIndex)" />
-                    <UButton icon="i-heroicons-trash" size="xs" variant="ghost" class="opacity-70 hover:opacity-100" :class="getDishColor(drawerIndex).text" @click="deleteItem(drawerIndex, itemIndex)" />
+                    <UButton icon="i-heroicons-pencil" size="xs" variant="ghost" class="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white" @click="openEditItem(drawerIndex, itemIndex)" />
+                    <UButton icon="i-heroicons-trash" size="xs" variant="ghost" class="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white" @click="deleteItem(drawerIndex, itemIndex)" />
                   </template>
                   <!-- Normal mode: checkbox -->
                   <template v-else>
@@ -1756,7 +1754,7 @@ onMounted(checkAuth)
                       size="lg"
                       color="neutral"
                       :ui="{
-                        label: getItemLabelClass(drawerIndex, item.checked)
+                        label: getItemLabelClass(item.checked)
                       }"
                       @update:model-value="toggleItem(drawer.name, item.name)"
                     />
