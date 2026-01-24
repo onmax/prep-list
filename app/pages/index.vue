@@ -62,16 +62,21 @@ const moveRecipeDown = (categoryIndex: number, recipeIndex: number) => {
   }
 }
 
-// Dish color palette - 3 muted colors cycling, white text throughout
-// Colors: Red (dark), Green (dark), Sky (light blue, dark tone)
+// Dish color palette - 3 muted colors cycling, adapts to light/dark mode
 const DISH_COLORS = [
-  { bg: 'bg-red-900', border: 'border-red-700', header: 'bg-red-800', text: 'text-white' },
-  { bg: 'bg-green-900', border: 'border-green-700', header: 'bg-green-800', text: 'text-white' },
-  { bg: 'bg-sky-800', border: 'border-sky-600', header: 'bg-sky-700', text: 'text-white' },
+  { bg: 'bg-red-100 dark:bg-red-900', border: 'border-red-300 dark:border-red-700', header: 'bg-red-200 dark:bg-red-800', text: 'text-red-900 dark:text-white' },
+  { bg: 'bg-green-100 dark:bg-green-900', border: 'border-green-300 dark:border-green-700', header: 'bg-green-200 dark:bg-green-800', text: 'text-green-900 dark:text-white' },
+  { bg: 'bg-sky-100 dark:bg-sky-800', border: 'border-sky-300 dark:border-sky-600', header: 'bg-sky-200 dark:bg-sky-700', text: 'text-sky-900 dark:text-white' },
 ]
 
 // Get color for drawer by index
 const getDishColor = (index: number) => DISH_COLORS[index % DISH_COLORS.length]
+
+// Get checkbox label class for item (adapts to theme)
+const getItemLabelClass = (drawerIndex: number, checked: boolean) => {
+  const baseClass = `text-base font-medium ${getDishColor(drawerIndex).text}`
+  return checked ? `${baseClass} line-through opacity-60` : baseClass
+}
 
 // Track expanded dishes (collapsible state)
 const expandedDishes = ref<Set<string>>(new Set())
@@ -1542,11 +1547,11 @@ onMounted(checkAuth)
       <!-- TO DO SECTION (TD) - Redesigned with color-coded collapsible dishes -->
       <div class="space-y-3">
         <!-- Header with controls -->
-        <div class="flex items-center justify-between bg-slate-700 rounded-lg px-4 py-3">
+        <div class="flex items-center justify-between bg-slate-200 dark:bg-slate-700 rounded-lg px-4 py-3">
           <div class="flex items-center gap-2">
-            <UIcon name="i-heroicons-check-circle" class="w-6 h-6 text-white" />
-            <h2 class="text-base font-bold uppercase tracking-wide text-white">Prep List</h2>
-            <UBadge v-if="selectedCount > 0" color="neutral" variant="solid" size="sm" class="bg-white/20 text-white">
+            <UIcon name="i-heroicons-check-circle" class="w-6 h-6 text-slate-700 dark:text-white" />
+            <h2 class="text-base font-bold uppercase tracking-wide text-slate-700 dark:text-white">Prep List</h2>
+            <UBadge v-if="selectedCount > 0" color="neutral" variant="solid" size="sm" class="bg-black/10 dark:bg-white/20 text-slate-700 dark:text-white">
               {{ selectedCount }}
             </UBadge>
           </div>
@@ -1557,7 +1562,7 @@ onMounted(checkAuth)
               size="xs"
               color="neutral"
               variant="ghost"
-              class="text-white hover:bg-white/20"
+              class="text-slate-700 dark:text-white hover:bg-black/10 dark:hover:bg-white/20"
               :disabled="selectedCount === 0"
               @click="copyPrepListToClipboard"
             />
@@ -1566,7 +1571,7 @@ onMounted(checkAuth)
               size="xs"
               color="neutral"
               variant="ghost"
-              class="text-white hover:bg-white/20"
+              class="text-slate-700 dark:text-white hover:bg-black/10 dark:hover:bg-white/20"
               :disabled="selectedCount === 0"
               @click="exportPdf"
             />
@@ -1575,18 +1580,18 @@ onMounted(checkAuth)
               size="xs"
               color="neutral"
               variant="ghost"
-              class="text-white hover:bg-white/20"
+              class="text-slate-700 dark:text-white hover:bg-black/10 dark:hover:bg-white/20"
               :disabled="selectedCount === 0"
               @click="printPrepList"
             />
             <!-- Expand/Collapse buttons -->
-            <div v-if="!editMode && !showSelectedOnly" class="flex items-center gap-1 ml-2 pl-2 border-l border-white/30">
+            <div v-if="!editMode && !showSelectedOnly" class="flex items-center gap-1 ml-2 pl-2 border-l border-black/20 dark:border-white/30">
               <UButton
                 icon="i-heroicons-arrows-pointing-out"
                 size="xs"
                 color="neutral"
                 variant="ghost"
-                class="text-white hover:bg-white/20"
+                class="text-slate-700 dark:text-white hover:bg-black/10 dark:hover:bg-white/20"
                 @click="expandAllDishes"
               />
               <UButton
@@ -1594,7 +1599,7 @@ onMounted(checkAuth)
                 size="xs"
                 color="neutral"
                 variant="ghost"
-                class="text-white hover:bg-white/20"
+                class="text-slate-700 dark:text-white hover:bg-black/10 dark:hover:bg-white/20"
                 @click="collapseAllDishes"
               />
             </div>
@@ -1618,17 +1623,17 @@ onMounted(checkAuth)
               <!-- Autocomplete dropdown -->
               <div
                 v-if="showSuggestions && filteredSuggestions.length > 0"
-                class="absolute z-20 w-full mt-1 bg-slate-800 border border-slate-600 rounded-lg shadow-lg overflow-hidden"
+                class="absolute z-20 w-full mt-1 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg shadow-lg overflow-hidden"
               >
                 <button
                   v-for="suggestion in filteredSuggestions"
                   :key="`${suggestion.source}-${suggestion.name}`"
-                  class="w-full px-3 py-2.5 text-left text-sm text-white hover:bg-slate-700 transition-colors flex justify-between items-center"
-                  :class="{ 'bg-slate-700 font-medium': suggestion.name.toLowerCase() === customItemText.trim().toLowerCase() }"
+                  class="w-full px-3 py-2.5 text-left text-sm text-slate-900 dark:text-white hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors flex justify-between items-center"
+                  :class="{ 'bg-slate-100 dark:bg-slate-700 font-medium': suggestion.name.toLowerCase() === customItemText.trim().toLowerCase() }"
                   @mousedown.prevent="selectSuggestion(suggestion)"
                 >
                   <span>{{ suggestion.name }}</span>
-                  <span class="text-[10px] text-white/50 uppercase">{{ suggestion.source }}</span>
+                  <span class="text-[10px] text-slate-500 dark:text-white/50 uppercase">{{ suggestion.source }}</span>
                 </button>
               </div>
             </div>
@@ -1675,7 +1680,8 @@ onMounted(checkAuth)
                       variant="ghost"
                       color="neutral"
                       :disabled="drawerIndex === 0"
-                      class="!p-0 h-4 text-white/80 hover:text-white"
+                      class="!p-0 h-4 opacity-80 hover:opacity-100"
+                      :class="getDishColor(drawerIndex).text"
                       @click="moveDrawerUp(drawerIndex)"
                     />
                     <UButton
@@ -1684,26 +1690,28 @@ onMounted(checkAuth)
                       variant="ghost"
                       color="neutral"
                       :disabled="drawerIndex === drawers.length - 1"
-                      class="!p-0 h-4 text-white/80 hover:text-white"
+                      class="!p-0 h-4 opacity-80 hover:opacity-100"
+                      :class="getDishColor(drawerIndex).text"
                       @click="moveDrawerDown(drawerIndex)"
                     />
                   </div>
-                  <span class="font-bold text-base text-white">{{ drawer.name }}</span>
-                  <UBadge color="neutral" variant="solid" size="xs" class="bg-white/20 text-white">
+                  <span class="font-bold text-base" :class="getDishColor(drawerIndex).text">{{ drawer.name }}</span>
+                  <UBadge color="neutral" variant="solid" size="xs" class="bg-black/10 dark:bg-white/20" :class="getDishColor(drawerIndex).text">
                     {{ drawer.items.filter(i => i.checked).length }}/{{ drawer.items.length }}
                   </UBadge>
                 </div>
                 <div class="flex items-center gap-2">
                   <!-- Edit mode buttons -->
                   <div v-if="editMode" class="flex gap-1" @click.stop>
-                    <UButton icon="i-heroicons-pencil" size="xs" variant="ghost" class="text-white/80 hover:text-white hover:bg-white/20" @click="openEditDrawer(drawerIndex)" />
-                    <UButton icon="i-heroicons-trash" size="xs" variant="ghost" class="text-white/80 hover:text-white hover:bg-white/20" @click="deleteDrawer(drawerIndex)" />
+                    <UButton icon="i-heroicons-pencil" size="xs" variant="ghost" class="opacity-80 hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/20" :class="getDishColor(drawerIndex).text" @click="openEditDrawer(drawerIndex)" />
+                    <UButton icon="i-heroicons-trash" size="xs" variant="ghost" class="opacity-80 hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/20" :class="getDishColor(drawerIndex).text" @click="deleteDrawer(drawerIndex)" />
                   </div>
                   <!-- Expand/collapse indicator -->
                   <UIcon
                     v-if="!editMode"
                     :name="isDishExpanded(drawer.name) ? 'i-heroicons-chevron-up' : 'i-heroicons-chevron-down'"
-                    class="w-5 h-5 text-white transition-transform"
+                    class="w-5 h-5 transition-transform"
+                    :class="getDishColor(drawerIndex).text"
                   />
                 </div>
               </button>
@@ -1720,8 +1728,8 @@ onMounted(checkAuth)
                   class="flex items-center gap-3 py-3 px-4 rounded-lg transition-all border"
                   :class="[
                     item.checked
-                      ? 'bg-white/20 border-white/30'
-                      : 'bg-white/10 border-white/20 hover:bg-white/15',
+                      ? 'bg-black/10 dark:bg-white/20 border-black/20 dark:border-white/30'
+                      : 'bg-black/5 dark:bg-white/10 border-black/10 dark:border-white/20 hover:bg-black/10 dark:hover:bg-white/15',
                     item.linkedToOrder ? 'ring-2 ring-amber-400 ring-offset-1 ring-offset-transparent' : ''
                   ]"
                 >
@@ -1734,11 +1742,11 @@ onMounted(checkAuth)
                       :color="item.linkedToOrder ? 'warning' : 'neutral'"
                       @click="toggleItemLink(drawerIndex, itemIndex)"
                     />
-                    <span class="flex-1 text-base font-medium text-white">
+                    <span class="flex-1 text-base font-medium" :class="getDishColor(drawerIndex).text">
                       {{ item.name }}
                     </span>
-                    <UButton icon="i-heroicons-pencil" size="xs" variant="ghost" class="text-white/70 hover:text-white" @click="openEditItem(drawerIndex, itemIndex)" />
-                    <UButton icon="i-heroicons-trash" size="xs" variant="ghost" class="text-white/70 hover:text-white" @click="deleteItem(drawerIndex, itemIndex)" />
+                    <UButton icon="i-heroicons-pencil" size="xs" variant="ghost" class="opacity-70 hover:opacity-100" :class="getDishColor(drawerIndex).text" @click="openEditItem(drawerIndex, itemIndex)" />
+                    <UButton icon="i-heroicons-trash" size="xs" variant="ghost" class="opacity-70 hover:opacity-100" :class="getDishColor(drawerIndex).text" @click="deleteItem(drawerIndex, itemIndex)" />
                   </template>
                   <!-- Normal mode: checkbox -->
                   <template v-else>
@@ -1748,7 +1756,7 @@ onMounted(checkAuth)
                       size="lg"
                       color="neutral"
                       :ui="{
-                        label: `text-base font-medium text-white ${item.checked ? 'line-through opacity-60' : ''}`
+                        label: getItemLabelClass(drawerIndex, item.checked)
                       }"
                       @update:model-value="toggleItem(drawer.name, item.name)"
                     />
@@ -1762,14 +1770,15 @@ onMounted(checkAuth)
                   icon="i-heroicons-plus"
                   size="sm"
                   variant="outline"
-                  class="w-full mt-2 border-white/30 text-white hover:bg-white/10"
+                  class="w-full mt-2 border-black/20 dark:border-white/30 hover:bg-black/10 dark:hover:bg-white/10"
+                  :class="getDishColor(drawerIndex).text"
                   @click="openAddItem(drawerIndex)"
                 >
                   Add Item
                 </UButton>
 
                 <!-- Empty state -->
-                <div v-if="drawer.items.length === 0" class="text-sm italic py-2 text-white/60">
+                <div v-if="drawer.items.length === 0" class="text-sm italic py-2 opacity-60" :class="getDishColor(drawerIndex).text">
                   No items in this dish
                 </div>
               </div>
@@ -1777,13 +1786,14 @@ onMounted(checkAuth)
               <!-- Collapsed preview - show checked items -->
               <div
                 v-if="!editMode && !isDishExpanded(drawer.name) && drawer.items.some(i => i.checked)"
-                class="px-4 py-2 border-t border-white/20"
+                class="px-4 py-2 border-t border-black/10 dark:border-white/20"
               >
                 <div class="flex flex-wrap gap-1.5">
                   <span
                     v-for="item in drawer.items.filter(i => i.checked)"
                     :key="item.name"
-                    class="text-xs px-2 py-0.5 rounded-full bg-white/20 font-medium text-white"
+                    class="text-xs px-2 py-0.5 rounded-full bg-black/10 dark:bg-white/20 font-medium"
+                    :class="getDishColor(drawerIndex).text"
                   >
                     {{ item.name }}
                   </span>
@@ -1807,13 +1817,13 @@ onMounted(checkAuth)
       </div><!-- End To Do Section -->
 
       <!-- ORDER LIST SECTION (OL) - Improved design -->
-      <div v-if="!editMode" class="mt-4 bg-amber-900 rounded-xl border-2 border-amber-700 overflow-hidden shadow-sm">
+      <div v-if="!editMode" class="mt-4 bg-amber-100 dark:bg-amber-900 rounded-xl border-2 border-amber-300 dark:border-amber-700 overflow-hidden shadow-sm">
         <!-- Header -->
-        <div class="flex items-center justify-between px-4 py-3 bg-amber-800">
+        <div class="flex items-center justify-between px-4 py-3 bg-amber-200 dark:bg-amber-800">
           <div class="flex items-center gap-3">
-            <UIcon name="i-heroicons-truck" class="w-6 h-6 text-white" />
-            <h2 class="text-base font-bold uppercase tracking-wide text-white">Order List</h2>
-            <UBadge v-if="displayOrderItems.length > 0" color="neutral" variant="solid" size="sm" class="bg-white/20 text-white">
+            <UIcon name="i-heroicons-truck" class="w-6 h-6 text-amber-900 dark:text-white" />
+            <h2 class="text-base font-bold uppercase tracking-wide text-amber-900 dark:text-white">Order List</h2>
+            <UBadge v-if="displayOrderItems.length > 0" color="neutral" variant="solid" size="sm" class="bg-black/10 dark:bg-white/20 text-amber-900 dark:text-white">
               {{ displayOrderItems.length }} items
             </UBadge>
           </div>
@@ -1824,7 +1834,7 @@ onMounted(checkAuth)
               size="sm"
               color="neutral"
               variant="ghost"
-              class="text-white hover:bg-white/20"
+              class="text-amber-900 dark:text-white hover:bg-black/10 dark:hover:bg-white/20"
               @click="printOrderList"
             >
               Print
@@ -1835,7 +1845,7 @@ onMounted(checkAuth)
               size="sm"
               color="neutral"
               variant="ghost"
-              class="text-white hover:bg-white/20"
+              class="text-amber-900 dark:text-white hover:bg-black/10 dark:hover:bg-white/20"
               @click="clearOrderList"
             >
               Clear
@@ -1861,17 +1871,17 @@ onMounted(checkAuth)
                 <!-- Autocomplete dropdown -->
                 <div
                   v-if="showOrderSuggestions && filteredOrderSuggestions.length > 0"
-                  class="absolute z-20 w-full mt-1 bg-amber-800 border border-amber-600 rounded-lg shadow-lg overflow-hidden"
+                  class="absolute z-20 w-full mt-1 bg-amber-50 dark:bg-amber-800 border border-amber-300 dark:border-amber-600 rounded-lg shadow-lg overflow-hidden"
                 >
                   <button
                     v-for="suggestion in filteredOrderSuggestions"
                     :key="`${suggestion.source}-${suggestion.name}`"
-                    class="w-full px-3 py-2.5 text-left text-sm text-white hover:bg-amber-700 transition-colors flex justify-between items-center"
-                    :class="{ 'bg-amber-700 font-medium': suggestion.name.toLowerCase() === orderItemText.trim().toLowerCase() }"
+                    class="w-full px-3 py-2.5 text-left text-sm text-amber-900 dark:text-white hover:bg-amber-100 dark:hover:bg-amber-700 transition-colors flex justify-between items-center"
+                    :class="{ 'bg-amber-100 dark:bg-amber-700 font-medium': suggestion.name.toLowerCase() === orderItemText.trim().toLowerCase() }"
                     @mousedown.prevent="addOrderItem(suggestion.name)"
                   >
                     <span>{{ suggestion.name }}</span>
-                    <span class="text-[10px] text-white/50 uppercase">{{ suggestion.source }}</span>
+                    <span class="text-[10px] text-amber-600 dark:text-white/50 uppercase">{{ suggestion.source }}</span>
                   </button>
                 </div>
               </div>
@@ -1879,7 +1889,7 @@ onMounted(checkAuth)
                 icon="i-heroicons-plus"
                 color="neutral"
                 size="lg"
-                class="bg-amber-600 text-white hover:bg-amber-500"
+                class="bg-amber-500 dark:bg-amber-600 text-white hover:bg-amber-400 dark:hover:bg-amber-500"
                 :disabled="!orderItemText.trim()"
                 @click="addOrderItem()"
               >
@@ -1896,34 +1906,34 @@ onMounted(checkAuth)
               class="flex items-center gap-3 px-4 py-3 rounded-lg transition-all"
               :class="[
                 isLinkedItem(item)
-                  ? 'bg-amber-700/50 border-2 border-amber-600'
-                  : 'bg-amber-800/50 border border-amber-700 hover:bg-amber-700/50 cursor-pointer'
+                  ? 'bg-amber-200/50 dark:bg-amber-700/50 border-2 border-amber-400 dark:border-amber-600'
+                  : 'bg-amber-100/50 dark:bg-amber-800/50 border border-amber-300 dark:border-amber-700 hover:bg-amber-200/50 dark:hover:bg-amber-700/50 cursor-pointer'
               ]"
               @click="handleOrderItemClick(item)"
             >
               <UIcon
                 :name="isLinkedItem(item) ? 'i-heroicons-link' : 'i-heroicons-shopping-bag'"
-                class="w-5 h-5 flex-shrink-0 text-white/80"
+                class="w-5 h-5 flex-shrink-0 text-amber-700 dark:text-white/80"
               />
-              <span class="flex-1 text-base font-medium text-white">
+              <span class="flex-1 text-base font-medium text-amber-900 dark:text-white">
                 {{ item }}
               </span>
-              <UBadge v-if="isLinkedItem(item)" color="neutral" variant="subtle" size="xs" class="bg-amber-600 text-white">
+              <UBadge v-if="isLinkedItem(item)" color="neutral" variant="subtle" size="xs" class="bg-amber-500 dark:bg-amber-600 text-white">
                 Linked
               </UBadge>
               <UIcon
                 v-if="!isLinkedItem(item)"
                 name="i-heroicons-x-mark"
-                class="w-5 h-5 text-white/60 hover:text-white"
+                class="w-5 h-5 text-amber-600 dark:text-white/60 hover:text-amber-900 dark:hover:text-white"
               />
             </div>
           </div>
 
           <!-- Empty state -->
           <div v-else class="text-center py-6">
-            <UIcon name="i-heroicons-shopping-bag" class="w-12 h-12 mx-auto text-amber-600 mb-2" />
-            <p class="text-white/80 font-medium">No order items yet</p>
-            <p class="text-sm text-white/60">Add items above or link from the prep list</p>
+            <UIcon name="i-heroicons-shopping-bag" class="w-12 h-12 mx-auto text-amber-500 dark:text-amber-600 mb-2" />
+            <p class="text-amber-800 dark:text-white/80 font-medium">No order items yet</p>
+            <p class="text-sm text-amber-600 dark:text-white/60">Add items above or link from the prep list</p>
           </div>
         </div>
       </div>
