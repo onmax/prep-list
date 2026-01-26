@@ -13,7 +13,7 @@ const saving = ref(false)
 const drawers = ref<PrepDrawer[]>([])
 
 // Navigation state
-type AppView = 'menu' | 'prep-list' | 'recipes'
+type AppView = 'menu' | 'prep-list' | 'order-list' | 'recipes'
 const currentView = ref<AppView>('menu')
 
 // Recipes state
@@ -62,11 +62,13 @@ const moveRecipeDown = (categoryIndex: number, recipeIndex: number) => {
   }
 }
 
-// Dish color palette - 3 muted colors cycling, adapts to light/dark mode
+// Dish color palette - Industrial metal tray colors
 const DISH_COLORS = [
-  { bg: 'bg-red-100 dark:bg-red-900', border: 'border-red-300 dark:border-red-700', header: 'bg-red-200 dark:bg-red-800', text: 'text-red-900 dark:text-white' },
-  { bg: 'bg-green-100 dark:bg-green-900', border: 'border-green-300 dark:border-green-700', header: 'bg-green-200 dark:bg-green-800', text: 'text-green-900 dark:text-white' },
-  { bg: 'bg-sky-100 dark:bg-sky-800', border: 'border-sky-300 dark:border-sky-600', header: 'bg-sky-200 dark:bg-sky-700', text: 'text-sky-900 dark:text-white' },
+  { bg: 'bg-[#2d3138]', border: 'border-[#22c55e]/50', header: 'bg-[#22c55e]/20', text: 'text-[#22c55e]', accent: '#22c55e' },
+  { bg: 'bg-[#2d3138]', border: 'border-[#14b8a6]/50', header: 'bg-[#14b8a6]/20', text: 'text-[#14b8a6]', accent: '#14b8a6' },
+  { bg: 'bg-[#2d3138]', border: 'border-[#f59e0b]/50', header: 'bg-[#f59e0b]/20', text: 'text-[#f59e0b]', accent: '#f59e0b' },
+  { bg: 'bg-[#2d3138]', border: 'border-[#ef4444]/50', header: 'bg-[#ef4444]/20', text: 'text-[#ef4444]', accent: '#ef4444' },
+  { bg: 'bg-[#2d3138]', border: 'border-[#8b5cf6]/50', header: 'bg-[#8b5cf6]/20', text: 'text-[#8b5cf6]', accent: '#8b5cf6' },
 ]
 
 // Get color for drawer by index
@@ -658,6 +660,16 @@ const goToRecipes = async () => {
     await fetchRecipes()
   }
 }
+
+const goToOrderList = async () => {
+  currentView.value = 'order-list'
+  if (orderItems.value.length === 0) {
+    await fetchOrderList()
+  }
+}
+
+// Computed property for linked item count (used in status rail)
+const linkedCount = computed(() => linkedPrepItems.value.length)
 
 // ============ RECIPES ============
 const setDefaultRecipeCategories = () => {
@@ -1461,43 +1473,124 @@ onMounted(checkAuth)
       </div>
     </UMain>
 
-    <!-- Menu -->
-    <UMain v-else-if="currentView === 'menu'" class="flex items-center justify-center min-h-screen">
-      <div class="flex flex-col gap-4 w-full max-w-xs p-4">
-        <h1 class="text-2xl font-bold text-center mb-4">Menu</h1>
-        <UButton size="xl" block icon="i-heroicons-clipboard-document-list" @click="goToPrepList">
-          Prep List
-        </UButton>
-        <UButton size="xl" block icon="i-heroicons-book-open" @click="goToRecipes">
-          Recipes Book
-        </UButton>
+    <!-- Menu - Industrial Kitchen Station -->
+    <UMain v-else-if="currentView === 'menu'" class="flex items-center justify-center min-h-screen bg-steel-dark">
+      <div class="flex flex-col gap-6 w-full max-w-md p-6">
+        <!-- Station Header -->
+        <div class="text-center">
+          <h1 class="font-station text-4xl font-bold text-white uppercase tracking-widest mb-2">Kitchen Station</h1>
+          <div class="h-1 w-24 mx-auto bg-brushed-gradient rounded"></div>
+        </div>
+
+        <!-- Station Buttons -->
+        <div class="grid gap-4">
+          <!-- Prep Station -->
+          <button
+            class="group relative overflow-hidden rounded-lg bg-steel-light border-2 border-[#3d424a] hover:border-[#22c55e] transition-all duration-200"
+            @click="goToPrepList"
+          >
+            <div class="flex items-center gap-4 p-5">
+              <div class="flex items-center justify-center w-14 h-14 rounded-lg bg-[#22c55e]/20 group-hover:bg-[#22c55e]/30 transition-colors">
+                <UIcon name="i-heroicons-clipboard-document-list" class="w-8 h-8 text-[#22c55e]" />
+              </div>
+              <div class="flex-1 text-left">
+                <h2 class="font-station text-xl text-white uppercase tracking-wide">Prep Station</h2>
+                <p class="font-ticket text-sm text-gray-400">{{ selectedCount }} items selected</p>
+              </div>
+              <UIcon name="i-heroicons-chevron-right" class="w-6 h-6 text-gray-500 group-hover:text-[#22c55e] transition-colors" />
+            </div>
+            <div class="absolute bottom-0 left-0 right-0 h-1 bg-[#22c55e] transform scale-x-0 group-hover:scale-x-100 transition-transform origin-left"></div>
+          </button>
+
+          <!-- Order Station -->
+          <button
+            class="group relative overflow-hidden rounded-lg bg-steel-light border-2 border-[#3d424a] hover:border-[#f59e0b] transition-all duration-200"
+            @click="goToOrderList"
+          >
+            <div class="flex items-center gap-4 p-5">
+              <div class="flex items-center justify-center w-14 h-14 rounded-lg bg-[#f59e0b]/20 group-hover:bg-[#f59e0b]/30 transition-colors">
+                <UIcon name="i-heroicons-truck" class="w-8 h-8 text-[#f59e0b]" />
+              </div>
+              <div class="flex-1 text-left">
+                <h2 class="font-station text-xl text-white uppercase tracking-wide">Order Station</h2>
+                <p class="font-ticket text-sm text-gray-400">{{ displayOrderItems.length }} items</p>
+              </div>
+              <UIcon name="i-heroicons-chevron-right" class="w-6 h-6 text-gray-500 group-hover:text-[#f59e0b] transition-colors" />
+            </div>
+            <div class="absolute bottom-0 left-0 right-0 h-1 bg-[#f59e0b] transform scale-x-0 group-hover:scale-x-100 transition-transform origin-left"></div>
+          </button>
+
+          <!-- Recipe Station -->
+          <button
+            class="group relative overflow-hidden rounded-lg bg-steel-light border-2 border-[#3d424a] hover:border-[#14b8a6] transition-all duration-200"
+            @click="goToRecipes"
+          >
+            <div class="flex items-center gap-4 p-5">
+              <div class="flex items-center justify-center w-14 h-14 rounded-lg bg-[#14b8a6]/20 group-hover:bg-[#14b8a6]/30 transition-colors">
+                <UIcon name="i-heroicons-book-open" class="w-8 h-8 text-[#14b8a6]" />
+              </div>
+              <div class="flex-1 text-left">
+                <h2 class="font-station text-xl text-white uppercase tracking-wide">Recipe Book</h2>
+                <p class="font-ticket text-sm text-gray-400">{{ recipeCategories.length }} categories</p>
+              </div>
+              <UIcon name="i-heroicons-chevron-right" class="w-6 h-6 text-gray-500 group-hover:text-[#14b8a6] transition-colors" />
+            </div>
+            <div class="absolute bottom-0 left-0 right-0 h-1 bg-[#14b8a6] transform scale-x-0 group-hover:scale-x-100 transition-transform origin-left"></div>
+          </button>
+        </div>
+
+        <!-- Status Rail (mini) -->
+        <div class="flex items-center justify-center gap-4 mt-4 pt-4 border-t border-[#3d424a]">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-[#22c55e]"></span>
+            <span class="font-ticket text-xs text-gray-400">PREP: <span class="text-white">{{ selectedCount }}</span></span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-[#f59e0b]"></span>
+            <span class="font-ticket text-xs text-gray-400">ORDER: <span class="text-white">{{ displayOrderItems.length }}</span></span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-[#ef4444]"></span>
+            <span class="font-ticket text-xs text-gray-400">LINKED: <span class="text-white">{{ linkedCount }}</span></span>
+          </div>
+        </div>
       </div>
     </UMain>
 
-    <!-- Prep List View -->
-    <UMain v-else-if="currentView === 'prep-list'" class="p-2">
-      <div class="sticky top-0 bg-white dark:bg-gray-950 py-1 z-10 mb-2 space-y-2">
-        <!-- Tab Navigation -->
-        <div class="flex items-center gap-2">
-          <UButton icon="i-heroicons-arrow-left" size="xs" variant="ghost" @click="goToMenu" />
-          <div class="flex-1 flex bg-gray-100 dark:bg-gray-800 rounded-lg p-1">
-            <button
-              class="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-all bg-white dark:bg-gray-700 text-green-600 dark:text-green-400 shadow-sm"
-            >
-              <UIcon name="i-heroicons-clipboard-document-list" class="w-4 h-4" />
-              Prep
+    <!-- Prep List View - Station Style -->
+    <UMain v-else-if="currentView === 'prep-list'" class="pb-16 bg-steel-dark min-h-screen">
+      <!-- Station Navigation Header -->
+      <div class="sticky top-0 z-20 bg-steel-dark border-b-4 border-[#3d424a]">
+        <!-- Back + Station Tabs -->
+        <div class="flex items-stretch">
+          <button class="flex items-center justify-center px-4 border-r border-[#3d424a] text-gray-400 hover:text-white hover:bg-[#2d3138] transition-colors" @click="goToMenu">
+            <UIcon name="i-heroicons-arrow-left" class="w-5 h-5" />
+          </button>
+          <nav class="flex-1 flex">
+            <button class="flex-1 py-3 px-4 font-station text-sm uppercase tracking-widest bg-[#22c55e] text-black font-semibold tab-notch-active tab-prep">
+              <span class="flex items-center justify-center gap-2">
+                <UIcon name="i-heroicons-clipboard-document-list" class="w-4 h-4" />
+                Prep
+                <span class="font-ticket text-xs bg-black/20 px-1.5 rounded">{{ selectedCount }}</span>
+              </span>
             </button>
-            <button
-              class="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-all text-gray-500 dark:text-gray-400 hover:text-teal-500 dark:hover:text-teal-400"
-              @click="goToRecipes"
-            >
-              <UIcon name="i-heroicons-book-open" class="w-4 h-4" />
-              Recipes
+            <button class="flex-1 py-3 px-4 font-station text-sm uppercase tracking-widest bg-[#2d3138] text-gray-400 hover:text-[#f59e0b] hover:bg-[#3d424a] transition-colors" @click="goToOrderList">
+              <span class="flex items-center justify-center gap-2">
+                <UIcon name="i-heroicons-truck" class="w-4 h-4" />
+                Order
+                <span class="font-ticket text-xs bg-black/20 px-1.5 rounded">{{ displayOrderItems.length }}</span>
+              </span>
             </button>
-          </div>
+            <button class="flex-1 py-3 px-4 font-station text-sm uppercase tracking-widest bg-[#2d3138] text-gray-400 hover:text-[#14b8a6] hover:bg-[#3d424a] transition-colors" @click="goToRecipes">
+              <span class="flex items-center justify-center gap-2">
+                <UIcon name="i-heroicons-book-open" class="w-4 h-4" />
+                Recipes
+              </span>
+            </button>
+          </nav>
         </div>
         <!-- Action bar -->
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 px-3 py-2 bg-[#2d3138]">
           <template v-if="editMode">
             <UButton
               :loading="saving"
@@ -1544,16 +1637,20 @@ onMounted(checkAuth)
         </div>
       </div>
 
-      <!-- TO DO SECTION (TD) - Redesigned with color-coded collapsible dishes -->
-      <div class="space-y-3">
-        <!-- Header with controls -->
-        <div class="flex items-center justify-between bg-slate-200 dark:bg-slate-700 rounded-lg px-4 py-3">
-          <div class="flex items-center gap-2">
-            <UIcon name="i-heroicons-check-circle" class="w-6 h-6 text-slate-700 dark:text-white" />
-            <h2 class="text-base font-bold uppercase tracking-wide text-slate-700 dark:text-white">Prep List</h2>
-            <UBadge v-if="selectedCount > 0" color="neutral" variant="solid" size="sm" class="bg-black/10 dark:bg-white/20 text-slate-700 dark:text-white">
+      <div class="p-3">
+
+      <!-- TO DO SECTION (TD) - Industrial Kitchen Theme -->
+      <div class="space-y-4">
+        <!-- Section Header - Brushed Metal Style -->
+        <div class="flex items-center justify-between bg-brushed-gradient rounded-lg px-4 py-3 border border-[#5a6272]">
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded bg-[#22c55e]/20 flex items-center justify-center">
+              <UIcon name="i-heroicons-check-circle" class="w-5 h-5 text-[#22c55e]" />
+            </div>
+            <h2 class="font-station text-lg uppercase tracking-wide text-white">Prep Tickets</h2>
+            <span v-if="selectedCount > 0" class="font-ticket text-sm bg-[#22c55e] text-black px-2 py-0.5 rounded">
               {{ selectedCount }}
-            </UBadge>
+            </span>
           </div>
           <div class="flex items-center gap-1">
             <!-- Print, PDF, Copy buttons -->
@@ -1562,7 +1659,7 @@ onMounted(checkAuth)
               size="xs"
               color="neutral"
               variant="ghost"
-              class="text-slate-700 dark:text-white hover:bg-black/10 dark:hover:bg-white/20"
+              class="text-gray-300 hover:text-white hover:bg-white/10"
               :disabled="selectedCount === 0"
               @click="copyPrepListToClipboard"
             />
@@ -1571,7 +1668,7 @@ onMounted(checkAuth)
               size="xs"
               color="neutral"
               variant="ghost"
-              class="text-slate-700 dark:text-white hover:bg-black/10 dark:hover:bg-white/20"
+              class="text-gray-300 hover:text-white hover:bg-white/10"
               :disabled="selectedCount === 0"
               @click="exportPdf"
             />
@@ -1580,18 +1677,18 @@ onMounted(checkAuth)
               size="xs"
               color="neutral"
               variant="ghost"
-              class="text-slate-700 dark:text-white hover:bg-black/10 dark:hover:bg-white/20"
+              class="text-gray-300 hover:text-white hover:bg-white/10"
               :disabled="selectedCount === 0"
               @click="printPrepList"
             />
             <!-- Expand/Collapse buttons -->
-            <div v-if="!editMode && !showSelectedOnly" class="flex items-center gap-1 ml-2 pl-2 border-l border-black/20 dark:border-white/30">
+            <div v-if="!editMode && !showSelectedOnly" class="flex items-center gap-1 ml-2 pl-2 border-l border-white/20">
               <UButton
                 icon="i-heroicons-arrows-pointing-out"
                 size="xs"
                 color="neutral"
                 variant="ghost"
-                class="text-slate-700 dark:text-white hover:bg-black/10 dark:hover:bg-white/20"
+                class="text-gray-300 hover:text-white hover:bg-white/10"
                 @click="expandAllDishes"
               />
               <UButton
@@ -1599,23 +1696,23 @@ onMounted(checkAuth)
                 size="xs"
                 color="neutral"
                 variant="ghost"
-                class="text-slate-700 dark:text-white hover:bg-black/10 dark:hover:bg-white/20"
+                class="text-gray-300 hover:text-white hover:bg-white/10"
                 @click="collapseAllDishes"
               />
             </div>
           </div>
         </div>
 
-        <!-- Custom item input with autocomplete -->
+        <!-- Custom item input with autocomplete - Ticket Style -->
         <div v-if="!editMode && !showSelectedOnly" class="relative">
           <div class="flex gap-2">
             <div class="relative flex-1">
               <UInput
                 v-model="customItemText"
                 :maxlength="CUSTOM_ITEM_MAX_LENGTH"
-                placeholder="Add custom item..."
+                placeholder="Add custom prep item..."
                 size="lg"
-                class="w-full"
+                class="w-full font-ticket"
                 @focus="showSuggestions = true"
                 @blur="hideSuggestionsDelayed"
                 @keyup.enter="addCustomItem()"
@@ -1623,17 +1720,17 @@ onMounted(checkAuth)
               <!-- Autocomplete dropdown -->
               <div
                 v-if="showSuggestions && filteredSuggestions.length > 0"
-                class="absolute z-20 w-full mt-1 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg shadow-lg overflow-hidden"
+                class="absolute z-20 w-full mt-1 bg-[#2d3138] border border-[#5a6272] rounded-lg shadow-xl overflow-hidden"
               >
                 <button
                   v-for="suggestion in filteredSuggestions"
                   :key="`${suggestion.source}-${suggestion.name}`"
-                  class="w-full px-3 py-2.5 text-left text-sm text-slate-900 dark:text-white hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors flex justify-between items-center"
-                  :class="{ 'bg-slate-100 dark:bg-slate-700 font-medium': suggestion.name.toLowerCase() === customItemText.trim().toLowerCase() }"
+                  class="w-full px-3 py-2.5 text-left text-sm text-white hover:bg-[#3d424a] transition-colors flex justify-between items-center font-ticket"
+                  :class="{ 'bg-[#3d424a]': suggestion.name.toLowerCase() === customItemText.trim().toLowerCase() }"
                   @mousedown.prevent="selectSuggestion(suggestion)"
                 >
                   <span>{{ suggestion.name }}</span>
-                  <span class="text-[10px] text-slate-500 dark:text-white/50 uppercase">{{ suggestion.source }}</span>
+                  <span class="text-[10px] text-gray-500 uppercase">{{ suggestion.source }}</span>
                 </button>
               </div>
             </div>
@@ -1657,17 +1754,17 @@ onMounted(checkAuth)
           </div>
         </div>
 
-        <!-- Dish Cards - Color-coded collapsible accordions -->
-        <div class="space-y-3">
+        <!-- Dish Cards - Industrial Metal Tray Style -->
+        <div class="space-y-4">
           <template v-for="(drawer, drawerIndex) in (editMode ? drawers : filteredDrawers)" :key="drawer.name">
             <div
               v-if="editMode || drawer.items.length > 0"
-              class="rounded-xl border-2 overflow-hidden shadow-sm transition-all"
+              class="rounded-lg border overflow-hidden shadow-lg transition-all"
               :class="[getDishColor(drawerIndex).bg, getDishColor(drawerIndex).border]"
             >
-              <!-- Dish Header - Clickable to expand/collapse -->
+              <!-- Dish Header - Metal Tray Label -->
               <button
-                class="w-full flex items-center justify-between px-4 py-3 transition-colors"
+                class="w-full flex items-center justify-between px-4 py-3 transition-colors border-b border-white/10"
                 :class="[getDishColor(drawerIndex).header]"
                 @click="!editMode && toggleDishExpanded(drawer.name)"
               >
@@ -1680,8 +1777,7 @@ onMounted(checkAuth)
                       variant="ghost"
                       color="neutral"
                       :disabled="drawerIndex === 0"
-                      class="!p-0 h-4 opacity-80 hover:opacity-100"
-                      :class="getDishColor(drawerIndex).text"
+                      class="!p-0 h-4 opacity-80 hover:opacity-100 text-white"
                       @click="moveDrawerUp(drawerIndex)"
                     />
                     <UButton
@@ -1690,21 +1786,20 @@ onMounted(checkAuth)
                       variant="ghost"
                       color="neutral"
                       :disabled="drawerIndex === drawers.length - 1"
-                      class="!p-0 h-4 opacity-80 hover:opacity-100"
-                      :class="getDishColor(drawerIndex).text"
+                      class="!p-0 h-4 opacity-80 hover:opacity-100 text-white"
                       @click="moveDrawerDown(drawerIndex)"
                     />
                   </div>
-                  <span class="font-bold text-base" :class="getDishColor(drawerIndex).text">{{ drawer.name }}</span>
-                  <UBadge color="neutral" variant="solid" size="xs" class="bg-black/10 dark:bg-white/20" :class="getDishColor(drawerIndex).text">
+                  <span class="font-station text-base uppercase tracking-wide" :class="getDishColor(drawerIndex).text">{{ drawer.name }}</span>
+                  <span class="font-ticket text-xs px-2 py-0.5 rounded bg-white/10" :class="getDishColor(drawerIndex).text">
                     {{ drawer.items.filter(i => i.checked).length }}/{{ drawer.items.length }}
-                  </UBadge>
+                  </span>
                 </div>
                 <div class="flex items-center gap-2">
                   <!-- Edit mode buttons -->
                   <div v-if="editMode" class="flex gap-1" @click.stop>
-                    <UButton icon="i-heroicons-pencil" size="xs" variant="ghost" class="opacity-80 hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/20" :class="getDishColor(drawerIndex).text" @click="openEditDrawer(drawerIndex)" />
-                    <UButton icon="i-heroicons-trash" size="xs" variant="ghost" class="opacity-80 hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/20" :class="getDishColor(drawerIndex).text" @click="deleteDrawer(drawerIndex)" />
+                    <UButton icon="i-heroicons-pencil" size="xs" variant="ghost" class="opacity-80 hover:opacity-100 text-gray-400 hover:text-white" @click="openEditDrawer(drawerIndex)" />
+                    <UButton icon="i-heroicons-trash" size="xs" variant="ghost" class="opacity-80 hover:opacity-100 text-gray-400 hover:text-white" @click="deleteDrawer(drawerIndex)" />
                   </div>
                   <!-- Expand/collapse indicator -->
                   <UIcon
@@ -1716,20 +1811,21 @@ onMounted(checkAuth)
                 </div>
               </button>
 
-              <!-- Dish Items - Collapsible content -->
+              <!-- Dish Items - Ticket Style Cards -->
               <div
                 v-if="editMode || isDishExpanded(drawer.name)"
-                class="px-4 py-3 space-y-1"
+                class="p-3 space-y-2"
               >
-                <!-- Items as checkboxes -->
+                <!-- Items as ticket-style cards -->
                 <div
                   v-for="(item, itemIndex) in drawer.items"
                   :key="item.name"
-                  class="flex items-center gap-3 py-3 px-4 rounded-lg transition-all bg-default shadow-sm"
+                  class="flex items-center gap-3 py-3 px-4 rounded transition-all ticket-card ticket-hover border-l-4"
                   :class="[
-                    item.checked ? 'opacity-60' : 'hover:shadow',
-                    item.linkedToOrder ? 'ring-2 ring-amber-400 ring-offset-1 ring-offset-transparent' : ''
+                    item.checked ? 'opacity-50' : '',
+                    item.linkedToOrder ? 'linked-glow animate-link-pulse border-l-[#f59e0b]' : 'border-l-transparent'
                   ]"
+                  :style="{ borderLeftColor: item.linkedToOrder ? '#f59e0b' : 'transparent' }"
                 >
                   <!-- Edit mode: link toggle + edit/delete -->
                   <template v-if="editMode">
@@ -1740,11 +1836,11 @@ onMounted(checkAuth)
                       :color="item.linkedToOrder ? 'warning' : 'neutral'"
                       @click="toggleItemLink(drawerIndex, itemIndex)"
                     />
-                    <span class="flex-1 text-base font-medium text-gray-900 dark:text-white">
+                    <span class="flex-1 font-ticket text-sm text-gray-800">
                       {{ item.name }}
                     </span>
-                    <UButton icon="i-heroicons-pencil" size="xs" variant="ghost" class="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white" @click="openEditItem(drawerIndex, itemIndex)" />
-                    <UButton icon="i-heroicons-trash" size="xs" variant="ghost" class="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white" @click="deleteItem(drawerIndex, itemIndex)" />
+                    <UButton icon="i-heroicons-pencil" size="xs" variant="ghost" class="text-gray-500 hover:text-gray-800" @click="openEditItem(drawerIndex, itemIndex)" />
+                    <UButton icon="i-heroicons-trash" size="xs" variant="ghost" class="text-gray-500 hover:text-gray-800" @click="deleteItem(drawerIndex, itemIndex)" />
                   </template>
                   <!-- Normal mode: checkbox -->
                   <template v-else>
@@ -1754,11 +1850,14 @@ onMounted(checkAuth)
                       size="lg"
                       color="neutral"
                       :ui="{
-                        label: getItemLabelClass(item.checked)
+                        label: `font-ticket text-sm ${item.checked ? 'line-through text-gray-400' : 'text-gray-800'}`
                       }"
                       @update:model-value="toggleItem(drawer.name, item.name)"
                     />
-                    <UIcon v-if="item.linkedToOrder" name="i-heroicons-link" class="w-4 h-4 text-amber-400 ml-auto" />
+                    <div v-if="item.linkedToOrder" class="ml-auto flex items-center gap-1.5">
+                      <UIcon name="i-heroicons-link" class="w-4 h-4 text-[#f59e0b]" />
+                      <span class="font-chalk text-[10px] text-[#f59e0b] uppercase">Order</span>
+                    </div>
                   </template>
                 </div>
 
@@ -1768,30 +1867,28 @@ onMounted(checkAuth)
                   icon="i-heroicons-plus"
                   size="sm"
                   variant="outline"
-                  class="w-full mt-2 border-black/20 dark:border-white/30 hover:bg-black/10 dark:hover:bg-white/10"
-                  :class="getDishColor(drawerIndex).text"
+                  class="w-full mt-2 border-white/20 text-gray-400 hover:text-white hover:bg-white/10"
                   @click="openAddItem(drawerIndex)"
                 >
                   Add Item
                 </UButton>
 
                 <!-- Empty state -->
-                <div v-if="drawer.items.length === 0" class="text-sm italic py-2 opacity-60" :class="getDishColor(drawerIndex).text">
-                  No items in this dish
+                <div v-if="drawer.items.length === 0" class="font-ticket text-sm italic py-3 text-gray-500 text-center">
+                  No tickets in this station
                 </div>
               </div>
 
               <!-- Collapsed preview - show checked items -->
               <div
                 v-if="!editMode && !isDishExpanded(drawer.name) && drawer.items.some(i => i.checked)"
-                class="px-4 py-2 border-t border-black/10 dark:border-white/20"
+                class="px-4 py-2 border-t border-white/10"
               >
                 <div class="flex flex-wrap gap-1.5">
                   <span
                     v-for="item in drawer.items.filter(i => i.checked)"
                     :key="item.name"
-                    class="text-xs px-2 py-0.5 rounded-full bg-black/10 dark:bg-white/20 font-medium"
-                    :class="getDishColor(drawerIndex).text"
+                    class="font-ticket text-xs px-2 py-0.5 rounded bg-white/10 text-gray-300"
                   >
                     {{ item.name }}
                   </span>
@@ -1806,228 +1903,324 @@ onMounted(checkAuth)
             icon="i-heroicons-plus"
             variant="outline"
             size="lg"
-            class="w-full"
+            class="w-full border-white/20 text-gray-400 hover:text-white hover:bg-white/10"
             @click="openAddDrawer"
           >
-            Add New Dish
+            Add New Station
           </UButton>
         </div>
       </div><!-- End To Do Section -->
+      </div><!-- End p-3 container -->
 
-      <!-- ORDER LIST SECTION (OL) - Improved design -->
-      <div v-if="!editMode" class="mt-4 bg-amber-100 dark:bg-amber-900 rounded-xl border-2 border-amber-300 dark:border-amber-700 overflow-hidden shadow-sm">
-        <!-- Header -->
-        <div class="flex items-center justify-between px-4 py-3 bg-amber-200 dark:bg-amber-800">
-          <div class="flex items-center gap-3">
-            <UIcon name="i-heroicons-truck" class="w-6 h-6 text-amber-900 dark:text-white" />
-            <h2 class="text-base font-bold uppercase tracking-wide text-amber-900 dark:text-white">Order List</h2>
-            <UBadge v-if="displayOrderItems.length > 0" color="neutral" variant="solid" size="sm" class="bg-black/10 dark:bg-white/20 text-amber-900 dark:text-white">
-              {{ displayOrderItems.length }} items
-            </UBadge>
+      <!-- Status Rail Footer -->
+      <div class="fixed bottom-0 left-0 right-0 status-rail px-4 py-3 flex items-center justify-between z-30">
+        <div class="flex items-center gap-6">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#22c55e]"></span>
+            <span class="font-station text-xs uppercase tracking-wide text-gray-400">Prep</span>
+            <span class="font-ticket text-sm text-white">{{ selectedCount }}</span>
           </div>
           <div class="flex items-center gap-2">
-            <UButton
-              v-if="displayOrderItems.length > 0"
-              icon="i-heroicons-receipt-percent"
-              size="sm"
-              color="neutral"
-              variant="ghost"
-              class="text-amber-900 dark:text-white hover:bg-black/10 dark:hover:bg-white/20"
-              @click="printOrderList"
-            >
-              Print
-            </UButton>
-            <UButton
-              v-if="displayOrderItems.length > 0"
-              icon="i-heroicons-x-circle"
-              size="sm"
-              color="neutral"
-              variant="ghost"
-              class="text-amber-900 dark:text-white hover:bg-black/10 dark:hover:bg-white/20"
-              @click="clearOrderList"
-            >
-              Clear
-            </UButton>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b]"></span>
+            <span class="font-station text-xs uppercase tracking-wide text-gray-400">Order</span>
+            <span class="font-ticket text-sm text-white">{{ displayOrderItems.length }}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#ef4444] animate-pulse"></span>
+            <span class="font-station text-xs uppercase tracking-wide text-gray-400">Linked</span>
+            <span class="font-ticket text-sm text-white">{{ linkedCount }}</span>
           </div>
         </div>
+        <div class="font-chalk text-xs text-gray-500">
+          Kitchen Station
+        </div>
+      </div>
+    </UMain>
 
-        <div class="p-4 space-y-3">
-          <!-- Order item input with autocomplete -->
-          <div class="relative">
-            <div class="flex gap-2">
-              <div class="relative flex-1">
-                <UInput
-                  v-model="orderItemText"
-                  :maxlength="CUSTOM_ITEM_MAX_LENGTH"
-                  placeholder="Add order item..."
-                  size="lg"
-                  class="w-full"
-                  @focus="showOrderSuggestions = true"
-                  @blur="hideOrderSuggestionsDelayed"
-                  @keyup.enter="addOrderItem()"
-                />
-                <!-- Autocomplete dropdown -->
-                <div
-                  v-if="showOrderSuggestions && filteredOrderSuggestions.length > 0"
-                  class="absolute z-20 w-full mt-1 bg-amber-50 dark:bg-amber-800 border border-amber-300 dark:border-amber-600 rounded-lg shadow-lg overflow-hidden"
-                >
-                  <button
-                    v-for="suggestion in filteredOrderSuggestions"
-                    :key="`${suggestion.source}-${suggestion.name}`"
-                    class="w-full px-3 py-2.5 text-left text-sm text-amber-900 dark:text-white hover:bg-amber-100 dark:hover:bg-amber-700 transition-colors flex justify-between items-center"
-                    :class="{ 'bg-amber-100 dark:bg-amber-700 font-medium': suggestion.name.toLowerCase() === orderItemText.trim().toLowerCase() }"
-                    @mousedown.prevent="addOrderItem(suggestion.name)"
-                  >
-                    <span>{{ suggestion.name }}</span>
-                    <span class="text-[10px] text-amber-600 dark:text-white/50 uppercase">{{ suggestion.source }}</span>
-                  </button>
-                </div>
-              </div>
-              <UButton
-                icon="i-heroicons-plus"
-                color="neutral"
-                size="lg"
-                class="bg-amber-500 dark:bg-amber-600 text-white hover:bg-amber-400 dark:hover:bg-amber-500"
-                :disabled="!orderItemText.trim()"
-                @click="addOrderItem()"
-              >
-                Add
-              </UButton>
-            </div>
-          </div>
-
-          <!-- Order items list as cards -->
-          <div v-if="displayOrderItems.length > 0" class="space-y-2">
-            <div
-              v-for="(item, index) in displayOrderItems"
-              :key="`order-${index}-${item}`"
-              class="flex items-center gap-3 px-4 py-3 rounded-lg transition-all"
-              :class="[
-                isLinkedItem(item)
-                  ? 'bg-amber-200/50 dark:bg-amber-700/50 border-2 border-amber-400 dark:border-amber-600'
-                  : 'bg-amber-100/50 dark:bg-amber-800/50 border border-amber-300 dark:border-amber-700 hover:bg-amber-200/50 dark:hover:bg-amber-700/50 cursor-pointer'
-              ]"
-              @click="handleOrderItemClick(item)"
-            >
-              <UIcon
-                :name="isLinkedItem(item) ? 'i-heroicons-link' : 'i-heroicons-shopping-bag'"
-                class="w-5 h-5 flex-shrink-0 text-amber-700 dark:text-white/80"
-              />
-              <span class="flex-1 text-base font-medium text-amber-900 dark:text-white">
-                {{ item }}
+    <!-- Order List View - Separate Station -->
+    <UMain v-else-if="currentView === 'order-list'" class="pb-16 bg-steel-dark min-h-screen">
+      <!-- Station Navigation Header -->
+      <div class="sticky top-0 z-20 bg-steel-dark border-b-4 border-[#3d424a]">
+        <!-- Back + Station Tabs -->
+        <div class="flex items-stretch">
+          <button class="flex items-center justify-center px-4 border-r border-[#3d424a] text-gray-400 hover:text-white hover:bg-[#2d3138] transition-colors" @click="goToMenu">
+            <UIcon name="i-heroicons-arrow-left" class="w-5 h-5" />
+          </button>
+          <nav class="flex-1 flex">
+            <button class="flex-1 py-3 px-4 font-station text-sm uppercase tracking-widest bg-[#2d3138] text-gray-400 hover:text-[#22c55e] hover:bg-[#3d424a] transition-colors" @click="goToPrepList">
+              <span class="flex items-center justify-center gap-2">
+                <UIcon name="i-heroicons-clipboard-document-list" class="w-4 h-4" />
+                Prep
+                <span class="font-ticket text-xs bg-black/20 px-1.5 rounded">{{ selectedCount }}</span>
               </span>
-              <UBadge v-if="isLinkedItem(item)" color="neutral" variant="subtle" size="xs" class="bg-amber-500 dark:bg-amber-600 text-white">
-                Linked
-              </UBadge>
-              <UIcon
-                v-if="!isLinkedItem(item)"
-                name="i-heroicons-x-mark"
-                class="w-5 h-5 text-amber-600 dark:text-white/60 hover:text-amber-900 dark:hover:text-white"
-              />
-            </div>
-          </div>
-
-          <!-- Empty state -->
-          <div v-else class="text-center py-6">
-            <UIcon name="i-heroicons-shopping-bag" class="w-12 h-12 mx-auto text-amber-500 dark:text-amber-600 mb-2" />
-            <p class="text-amber-800 dark:text-white/80 font-medium">No order items yet</p>
-            <p class="text-sm text-amber-600 dark:text-white/60">Add items above or link from the prep list</p>
-          </div>
+            </button>
+            <button class="flex-1 py-3 px-4 font-station text-sm uppercase tracking-widest bg-[#f59e0b] text-black font-semibold tab-notch-active tab-order">
+              <span class="flex items-center justify-center gap-2">
+                <UIcon name="i-heroicons-truck" class="w-4 h-4" />
+                Order
+                <span class="font-ticket text-xs bg-black/20 px-1.5 rounded">{{ displayOrderItems.length }}</span>
+              </span>
+            </button>
+            <button class="flex-1 py-3 px-4 font-station text-sm uppercase tracking-widest bg-[#2d3138] text-gray-400 hover:text-[#14b8a6] hover:bg-[#3d424a] transition-colors" @click="goToRecipes">
+              <span class="flex items-center justify-center gap-2">
+                <UIcon name="i-heroicons-book-open" class="w-4 h-4" />
+                Recipes
+              </span>
+            </button>
+          </nav>
+        </div>
+        <!-- Action bar -->
+        <div class="flex items-center gap-2 px-3 py-2 bg-[#2d3138]">
+          <UButton
+            v-if="displayOrderItems.length > 0"
+            icon="i-heroicons-receipt-percent"
+            size="xs"
+            color="neutral"
+            variant="ghost"
+            class="text-gray-300 hover:text-white"
+            @click="printOrderList"
+          >
+            Print
+          </UButton>
+          <UButton
+            v-if="displayOrderItems.length > 0"
+            icon="i-heroicons-x-circle"
+            size="xs"
+            color="neutral"
+            variant="ghost"
+            class="text-gray-300 hover:text-white"
+            @click="clearOrderList"
+          >
+            Clear
+          </UButton>
         </div>
       </div>
 
+      <div class="p-3">
+        <!-- Order Section Header -->
+        <div class="flex items-center justify-between bg-brushed-gradient rounded-lg px-4 py-3 border border-[#5a6272] mb-4">
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded bg-[#f59e0b]/20 flex items-center justify-center">
+              <UIcon name="i-heroicons-truck" class="w-5 h-5 text-[#f59e0b]" />
+            </div>
+            <h2 class="font-station text-lg uppercase tracking-wide text-white">Order Tickets</h2>
+            <span v-if="displayOrderItems.length > 0" class="font-ticket text-sm bg-[#f59e0b] text-black px-2 py-0.5 rounded">
+              {{ displayOrderItems.length }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Order item input with autocomplete -->
+        <div class="relative mb-4">
+          <div class="flex gap-2">
+            <div class="relative flex-1">
+              <UInput
+                v-model="orderItemText"
+                :maxlength="CUSTOM_ITEM_MAX_LENGTH"
+                placeholder="Add order item..."
+                size="lg"
+                class="w-full font-ticket"
+                @focus="showOrderSuggestions = true"
+                @blur="hideOrderSuggestionsDelayed"
+                @keyup.enter="addOrderItem()"
+              />
+              <!-- Autocomplete dropdown -->
+              <div
+                v-if="showOrderSuggestions && filteredOrderSuggestions.length > 0"
+                class="absolute z-20 w-full mt-1 bg-[#2d3138] border border-[#5a6272] rounded-lg shadow-xl overflow-hidden"
+              >
+                <button
+                  v-for="suggestion in filteredOrderSuggestions"
+                  :key="`${suggestion.source}-${suggestion.name}`"
+                  class="w-full px-3 py-2.5 text-left text-sm text-white hover:bg-[#3d424a] transition-colors flex justify-between items-center font-ticket"
+                  :class="{ 'bg-[#3d424a]': suggestion.name.toLowerCase() === orderItemText.trim().toLowerCase() }"
+                  @mousedown.prevent="addOrderItem(suggestion.name)"
+                >
+                  <span>{{ suggestion.name }}</span>
+                  <span class="text-[10px] text-gray-500 uppercase">{{ suggestion.source }}</span>
+                </button>
+              </div>
+            </div>
+            <UButton
+              icon="i-heroicons-plus"
+              size="lg"
+              class="bg-[#f59e0b] text-black hover:bg-[#fbbf24]"
+              :disabled="!orderItemText.trim()"
+              @click="addOrderItem()"
+            >
+              Add
+            </UButton>
+          </div>
+        </div>
+
+        <!-- Order items list as ticket cards -->
+        <div v-if="displayOrderItems.length > 0" class="space-y-2">
+          <div
+            v-for="(item, index) in displayOrderItems"
+            :key="`order-${index}-${item}`"
+            class="flex items-center gap-3 px-4 py-3 rounded transition-all ticket-card ticket-hover border-l-4"
+            :class="[
+              isLinkedItem(item)
+                ? 'linked-glow animate-link-pulse border-l-[#ef4444]'
+                : 'border-l-[#f59e0b] cursor-pointer hover:shadow-lg'
+            ]"
+            @click="handleOrderItemClick(item)"
+          >
+            <UIcon
+              :name="isLinkedItem(item) ? 'i-heroicons-link' : 'i-heroicons-shopping-bag'"
+              class="w-5 h-5 flex-shrink-0"
+              :class="isLinkedItem(item) ? 'text-[#ef4444]' : 'text-[#f59e0b]'"
+            />
+            <span class="flex-1 font-ticket text-sm text-gray-800">
+              {{ item }}
+            </span>
+            <span v-if="isLinkedItem(item)" class="font-chalk text-[10px] text-[#ef4444] uppercase px-2 py-0.5 bg-[#ef4444]/10 rounded">
+              From Prep
+            </span>
+            <UIcon
+              v-if="!isLinkedItem(item)"
+              name="i-heroicons-x-mark"
+              class="w-5 h-5 text-gray-400 hover:text-gray-800"
+            />
+          </div>
+        </div>
+
+        <!-- Empty state -->
+        <div v-else class="text-center py-12">
+          <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-[#f59e0b]/20 flex items-center justify-center">
+            <UIcon name="i-heroicons-shopping-bag" class="w-8 h-8 text-[#f59e0b]" />
+          </div>
+          <p class="font-station text-lg text-white uppercase tracking-wide mb-2">No Order Tickets</p>
+          <p class="font-ticket text-sm text-gray-500">Add items above or link from the prep station</p>
+        </div>
+      </div>
+
+      <!-- Status Rail Footer -->
+      <div class="fixed bottom-0 left-0 right-0 status-rail px-4 py-3 flex items-center justify-between z-30">
+        <div class="flex items-center gap-6">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#22c55e]"></span>
+            <span class="font-station text-xs uppercase tracking-wide text-gray-400">Prep</span>
+            <span class="font-ticket text-sm text-white">{{ selectedCount }}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b]"></span>
+            <span class="font-station text-xs uppercase tracking-wide text-gray-400">Order</span>
+            <span class="font-ticket text-sm text-white">{{ displayOrderItems.length }}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#ef4444] animate-pulse"></span>
+            <span class="font-station text-xs uppercase tracking-wide text-gray-400">Linked</span>
+            <span class="font-ticket text-sm text-white">{{ linkedCount }}</span>
+          </div>
+        </div>
+        <div class="font-chalk text-xs text-gray-500">
+          Kitchen Station
+        </div>
+      </div>
     </UMain>
 
-    <!-- Recipes Book View -->
-    <UMain v-else-if="currentView === 'recipes'" class="p-2">
-      <div class="sticky top-0 bg-white dark:bg-gray-950 py-1 z-10 mb-2 space-y-2">
-        <!-- Tab Navigation -->
-        <div class="flex items-center gap-2">
-          <UButton icon="i-heroicons-arrow-left" size="xs" variant="ghost" @click="goToMenu" />
-          <div class="flex-1 flex bg-gray-100 dark:bg-gray-800 rounded-lg p-1">
-            <button
-              class="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-all text-gray-500 dark:text-gray-400 hover:text-green-500 dark:hover:text-green-400"
-              @click="goToPrepList"
-            >
-              <UIcon name="i-heroicons-clipboard-document-list" class="w-4 h-4" />
-              Prep
+    <!-- Recipes Book View - Station Style -->
+    <UMain v-else-if="currentView === 'recipes'" class="pb-16 bg-steel-dark min-h-screen">
+      <!-- Station Navigation Header -->
+      <div class="sticky top-0 z-20 bg-steel-dark border-b-4 border-[#3d424a]">
+        <!-- Back + Station Tabs -->
+        <div class="flex items-stretch">
+          <button class="flex items-center justify-center px-4 border-r border-[#3d424a] text-gray-400 hover:text-white hover:bg-[#2d3138] transition-colors" @click="goToMenu">
+            <UIcon name="i-heroicons-arrow-left" class="w-5 h-5" />
+          </button>
+          <nav class="flex-1 flex">
+            <button class="flex-1 py-3 px-4 font-station text-sm uppercase tracking-widest bg-[#2d3138] text-gray-400 hover:text-[#22c55e] hover:bg-[#3d424a] transition-colors" @click="goToPrepList">
+              <span class="flex items-center justify-center gap-2">
+                <UIcon name="i-heroicons-clipboard-document-list" class="w-4 h-4" />
+                Prep
+                <span class="font-ticket text-xs bg-black/20 px-1.5 rounded">{{ selectedCount }}</span>
+              </span>
             </button>
-            <button
-              class="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-all bg-white dark:bg-gray-700 text-teal-600 dark:text-teal-400 shadow-sm"
-            >
-              <UIcon name="i-heroicons-book-open" class="w-4 h-4" />
-              Recipes
+            <button class="flex-1 py-3 px-4 font-station text-sm uppercase tracking-widest bg-[#2d3138] text-gray-400 hover:text-[#f59e0b] hover:bg-[#3d424a] transition-colors" @click="goToOrderList">
+              <span class="flex items-center justify-center gap-2">
+                <UIcon name="i-heroicons-truck" class="w-4 h-4" />
+                Order
+                <span class="font-ticket text-xs bg-black/20 px-1.5 rounded">{{ displayOrderItems.length }}</span>
+              </span>
             </button>
-          </div>
-          <!-- Edit button -->
+            <button class="flex-1 py-3 px-4 font-station text-sm uppercase tracking-widest bg-[#14b8a6] text-black font-semibold tab-notch-active tab-recipe">
+              <span class="flex items-center justify-center gap-2">
+                <UIcon name="i-heroicons-book-open" class="w-4 h-4" />
+                Recipes
+              </span>
+            </button>
+          </nav>
+        </div>
+        <!-- Action bar -->
+        <div class="flex items-center gap-2 px-3 py-2 bg-[#2d3138]">
           <template v-if="recipesEditMode">
             <UButton :loading="savingRecipes" icon="i-heroicons-check" size="xs" color="primary" @click="exitRecipesEditMode">Done</UButton>
           </template>
           <template v-else>
             <UButton icon="i-heroicons-pencil-square" size="xs" color="primary" variant="ghost" @click="recipesEditMode = true">Edit</UButton>
           </template>
-        </div>
-
-        <!-- Edit Mode Banner -->
-        <div v-if="recipesEditMode" class="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-200 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
-          <UIcon name="i-heroicons-pencil-square" class="w-5 h-5 text-gray-600 dark:text-gray-300" />
-          <span class="text-sm font-medium text-gray-700 dark:text-gray-200">Edit Mode</span>
-          <span class="text-xs text-gray-500 dark:text-gray-400">- Manage your recipes and categories</span>
-        </div>
-
-        <!-- Status bar (hidden in edit mode) -->
-        <div v-if="!recipesEditMode" class="flex items-center gap-2 text-xs">
-          <div class="flex items-center gap-1 px-2 py-1 rounded bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300">
-            <UIcon name="i-heroicons-clipboard-document-list" class="w-3.5 h-3.5" />
-            <span class="font-medium">TD: {{ selectedCount }}</span>
-          </div>
-          <div class="flex items-center gap-1 px-2 py-1 rounded bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300">
-            <UIcon name="i-heroicons-truck" class="w-3.5 h-3.5" />
-            <span class="font-medium">OL: {{ orderItems.length }}</span>
-          </div>
           <div class="flex-1"></div>
-          <UButton
-            icon="i-heroicons-x-circle"
-            size="xs"
-            color="primary"
-            variant="ghost"
-            :disabled="selectedCount === 0 && orderItems.length === 0"
-            @click="clearAllFromRecipes"
-          >
-            Clear All
-          </UButton>
+          <!-- Status indicators -->
+          <div v-if="!recipesEditMode" class="flex items-center gap-3">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-[#22c55e]"></span>
+              <span class="font-ticket text-xs text-gray-400">Prep: <span class="text-white">{{ selectedCount }}</span></span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-[#f59e0b]"></span>
+              <span class="font-ticket text-xs text-gray-400">Order: <span class="text-white">{{ orderItems.length }}</span></span>
+            </div>
+            <UButton
+              icon="i-heroicons-x-circle"
+              size="xs"
+              color="neutral"
+              variant="ghost"
+              class="text-gray-400 hover:text-white"
+              :disabled="selectedCount === 0 && orderItems.length === 0"
+              @click="clearAllFromRecipes"
+            >
+              Clear
+            </UButton>
+          </div>
         </div>
+        <!-- Edit Mode Banner -->
+        <div v-if="recipesEditMode" class="flex items-center gap-2 px-3 py-2 bg-[#3d424a] border-t border-[#5a6272]">
+          <UIcon name="i-heroicons-pencil-square" class="w-4 h-4 text-[#14b8a6]" />
+          <span class="font-station text-xs uppercase tracking-wide text-white">Edit Mode</span>
+          <span class="font-ticket text-xs text-gray-500">- Manage recipes and categories</span>
+        </div>
+      </div>
 
+      <div class="p-3">
         <!-- Create New Recipe Button (hidden in edit mode) -->
         <UButton
           v-if="!recipesEditMode"
           icon="i-heroicons-plus-circle"
-          size="sm"
-          color="primary"
-          class="w-full"
+          size="lg"
+          class="w-full mb-4 bg-[#14b8a6] text-black hover:bg-[#2dd4bf]"
           @click="openCreateRecipeModal"
         >
           Create New Recipe
         </UButton>
-      </div>
 
-      <!-- EDIT MODE: Simple list layout -->
+      <!-- EDIT MODE: Industrial list layout -->
       <div v-if="recipesEditMode" class="space-y-4">
         <template v-for="(category, categoryIndex) in recipeCategories" :key="category.id">
-          <div class="bg-gray-100 dark:bg-gray-800 rounded-lg border border-gray-300 dark:border-gray-600 overflow-hidden">
+          <div class="bg-[#2d3138] rounded-lg border border-[#5a6272] overflow-hidden">
             <!-- Category Header - Edit Mode -->
-            <div class="flex items-center justify-between p-3 bg-gray-200 dark:bg-gray-700 border-b border-gray-300 dark:border-gray-600">
+            <div class="flex items-center justify-between p-3 bg-[#14b8a6]/20 border-b border-[#5a6272]">
               <div class="flex items-center gap-2">
-                <UIcon :name="category.icon" class="w-5 h-5 text-gray-700 dark:text-gray-300" />
-                <h2 class="text-sm font-bold uppercase tracking-wide text-gray-800 dark:text-gray-200">{{ category.name }}</h2>
-                <span v-if="category.recipes.length > 0" class="text-xs text-gray-500 dark:text-gray-400">({{ category.recipes.length }})</span>
+                <UIcon :name="category.icon" class="w-5 h-5 text-[#14b8a6]" />
+                <h2 class="font-station text-sm uppercase tracking-wide text-white">{{ category.name }}</h2>
+                <span v-if="category.recipes.length > 0" class="font-ticket text-xs text-gray-400">({{ category.recipes.length }})</span>
               </div>
               <div class="flex items-center gap-1">
                 <UButton
                   icon="i-heroicons-pencil"
                   size="xs"
                   variant="ghost"
-                  color="neutral"
+                  class="text-gray-400 hover:text-white"
                   @click="openEditCategory(categoryIndex)"
                 />
                 <UButton
@@ -2041,11 +2234,11 @@ onMounted(checkAuth)
             </div>
 
             <!-- Recipe List - Edit Mode -->
-            <div class="divide-y divide-gray-200 dark:divide-gray-600">
+            <div class="divide-y divide-[#3d424a]">
               <div
                 v-for="(recipe, recipeIndex) in category.recipes"
                 :key="recipe.id"
-                class="flex items-center gap-2 px-4 py-3 bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                class="flex items-center gap-2 px-4 py-3 bg-[#1a1d21] hover:bg-[#2d3138] transition-colors"
               >
                 <!-- Delete Button (far left) -->
                 <UButton
@@ -2064,7 +2257,7 @@ onMounted(checkAuth)
                     variant="ghost"
                     color="neutral"
                     :disabled="recipeIndex === 0"
-                    class="!p-0 h-3"
+                    class="!p-0 h-3 text-gray-500"
                     @click="moveRecipeUp(categoryIndex, recipeIndex)"
                   />
                   <UButton
@@ -2073,14 +2266,14 @@ onMounted(checkAuth)
                     variant="ghost"
                     color="neutral"
                     :disabled="recipeIndex === category.recipes.length - 1"
-                    class="!p-0 h-3"
+                    class="!p-0 h-3 text-gray-500"
                     @click="moveRecipeDown(categoryIndex, recipeIndex)"
                   />
                 </div>
 
                 <!-- Recipe Name (clickable to edit) -->
                 <button
-                  class="flex-1 text-left font-medium text-gray-900 dark:text-gray-100 hover:text-teal-600 dark:hover:text-teal-400 transition-colors"
+                  class="flex-1 text-left font-ticket text-sm text-white hover:text-[#14b8a6] transition-colors"
                   @click="openEditRecipe(categoryIndex, recipeIndex)"
                 >
                   {{ recipe.name }}
@@ -2089,18 +2282,17 @@ onMounted(checkAuth)
             </div>
 
             <!-- Empty state -->
-            <div v-if="category.recipes.length === 0" class="px-4 py-3 text-sm text-gray-400 dark:text-gray-500 italic bg-white dark:bg-gray-900">
+            <div v-if="category.recipes.length === 0" class="px-4 py-3 font-ticket text-sm text-gray-500 italic bg-[#1a1d21]">
               No recipes in this category
             </div>
 
             <!-- Add Recipe Button -->
-            <div class="px-4 py-2 bg-white dark:bg-gray-900">
+            <div class="px-4 py-2 bg-[#1a1d21]">
               <UButton
                 icon="i-heroicons-plus"
                 size="xs"
                 variant="outline"
-                color="neutral"
-                class="w-full"
+                class="w-full border-white/20 text-gray-400 hover:text-white hover:bg-white/10"
                 @click="openAddRecipe(categoryIndex)"
               >
                 Add Recipe
@@ -2113,8 +2305,7 @@ onMounted(checkAuth)
         <UButton
           icon="i-heroicons-plus"
           variant="outline"
-          color="neutral"
-          class="w-full"
+          class="w-full border-white/20 text-gray-400 hover:text-white hover:bg-white/10"
           @click="openAddCategory"
         >
           Add Category
@@ -2122,31 +2313,32 @@ onMounted(checkAuth)
       </div>
 
       <!-- NORMAL MODE: Full recipe cards -->
-      <div v-else class="space-y-3">
+      <!-- NORMAL MODE: Industrial Recipe Cards -->
+      <div v-else class="space-y-4">
         <template v-for="(category, categoryIndex) in recipeCategories" :key="category.id">
-          <div class="bg-teal-50 dark:bg-teal-950/30 rounded-lg border border-teal-200 dark:border-teal-800 overflow-hidden">
+          <div class="bg-[#2d3138] rounded-lg border border-[#5a6272] overflow-hidden">
             <!-- Category Header -->
-            <div class="flex items-center justify-between p-3 bg-teal-500 dark:bg-teal-700">
+            <div class="flex items-center justify-between p-3 bg-[#14b8a6] border-b border-[#0d9488]">
               <div class="flex items-center gap-2">
-                <UIcon :name="category.icon" class="w-5 h-5 text-white" />
-                <h2 class="text-sm font-bold uppercase tracking-wide text-white">{{ category.name }}</h2>
-                <span v-if="category.recipes.length > 0" class="text-xs text-white/80">({{ category.recipes.length }})</span>
+                <UIcon :name="category.icon" class="w-5 h-5 text-black" />
+                <h2 class="font-station text-sm uppercase tracking-wide text-black">{{ category.name }}</h2>
+                <span v-if="category.recipes.length > 0" class="font-ticket text-xs text-black/60">({{ category.recipes.length }})</span>
               </div>
             </div>
 
             <!-- Recipes in Category -->
-            <div class="p-3 space-y-2">
+            <div class="p-3 space-y-3">
               <template v-for="(recipe, recipeIndex) in category.recipes" :key="recipe.id">
-                <div class="bg-white dark:bg-gray-800 rounded-lg border border-teal-200 dark:border-teal-700 shadow-sm overflow-hidden">
+                <div class="ticket-card rounded-lg border-l-4 border-l-[#14b8a6] overflow-hidden shadow-md">
                   <!-- Recipe Header - Name with Add All & Print -->
-                  <div class="flex items-center justify-between p-3 bg-teal-100 dark:bg-teal-900/30 border-b border-teal-200 dark:border-teal-700">
-                    <span class="font-semibold text-teal-800 dark:text-teal-200">{{ recipe.name }}</span>
+                  <div class="flex items-center justify-between p-3 bg-[#14b8a6]/10 border-b border-[#14b8a6]/20">
+                    <span class="font-station text-sm uppercase tracking-wide text-gray-800">{{ recipe.name }}</span>
                     <div class="flex items-center gap-1">
                       <button
                         class="flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-all"
                         :class="isWholeRecipeSelected(recipe)
-                          ? 'bg-emerald-500 text-white'
-                          : 'bg-white dark:bg-gray-700 text-emerald-600 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900 border border-emerald-300 dark:border-emerald-600'"
+                          ? 'bg-[#22c55e] text-white'
+                          : 'bg-white text-[#22c55e] hover:bg-[#22c55e]/10 border border-[#22c55e]'"
                         @click="toggleWholeRecipe(recipe)"
                       >
                         <UIcon :name="isWholeRecipeSelected(recipe) ? 'i-heroicons-check' : 'i-heroicons-plus'" class="w-3.5 h-3.5" />
@@ -2156,7 +2348,7 @@ onMounted(checkAuth)
                         icon="i-heroicons-printer"
                         size="2xs"
                         variant="ghost"
-                        color="primary"
+                        class="text-gray-500 hover:text-gray-800"
                         @click="printRecipe(recipe)"
                       />
                     </div>
@@ -2164,42 +2356,43 @@ onMounted(checkAuth)
 
                   <!-- Recipe Content -->
                   <div class="p-3 space-y-3">
-                    <!-- Ingredients Section - Always visible -->
+                    <!-- Ingredients Section - Always visible (Order List connection) -->
                     <div>
                       <div class="flex items-center justify-between mb-2">
-                        <h4 class="text-xs font-semibold text-gray-500 uppercase flex items-center gap-2">
-                          <UIcon name="i-heroicons-shopping-cart" class="w-4 h-4 text-amber-500" />
+                        <h4 class="font-station text-xs uppercase tracking-wide text-gray-500 flex items-center gap-2">
+                          <UIcon name="i-heroicons-shopping-cart" class="w-4 h-4 text-[#f59e0b]" />
                           Ingredients
+                          <span class="font-chalk text-[10px] text-[#f59e0b]">→ ORDER</span>
                         </h4>
                         <button
                           class="flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium transition-all"
                           :class="areAllIngredientsSelected(recipe)
-                            ? 'bg-emerald-500 text-white'
-                            : 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-200'"
+                            ? 'bg-[#f59e0b] text-black'
+                            : 'bg-[#f59e0b]/10 text-[#f59e0b] hover:bg-[#f59e0b]/20'"
                           @click="toggleAllIngredients(recipe)"
                         >
                           <UIcon :name="areAllIngredientsSelected(recipe) ? 'i-heroicons-x-mark' : 'i-heroicons-arrow-up-tray'" class="w-3 h-3" />
-                          {{ areAllIngredientsSelected(recipe) ? 'Clear OL' : 'All → OL' }}
+                          {{ areAllIngredientsSelected(recipe) ? 'Clear' : 'All' }}
                         </button>
                       </div>
                       <ul class="space-y-1">
                         <li
                           v-for="(ingredient, i) in recipe.ingredients"
                           :key="i"
-                          class="flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer transition-all"
+                          class="flex items-center gap-2 px-2 py-1.5 rounded cursor-pointer transition-all border-l-2"
                           :class="isIngredientInOrder(ingredient)
-                            ? 'bg-amber-100 dark:bg-amber-900/40 border border-amber-400 dark:border-amber-600'
-                            : 'hover:bg-gray-100 dark:hover:bg-gray-800'"
+                            ? 'bg-[#f59e0b]/10 border-l-[#f59e0b]'
+                            : 'border-l-transparent hover:bg-gray-100'"
                           @click="toggleIngredientInOrder(ingredient)"
                         >
                           <UIcon
                             :name="isIngredientInOrder(ingredient) ? 'i-heroicons-check-circle-solid' : 'i-heroicons-plus-circle'"
-                            class="w-5 h-5 flex-shrink-0"
-                            :class="isIngredientInOrder(ingredient) ? 'text-amber-500' : 'text-gray-400'"
+                            class="w-4 h-4 flex-shrink-0"
+                            :class="isIngredientInOrder(ingredient) ? 'text-[#f59e0b]' : 'text-gray-400'"
                           />
                           <span
-                            class="text-sm"
-                            :class="isIngredientInOrder(ingredient) ? 'text-amber-700 dark:text-amber-300 font-medium' : ''"
+                            class="font-ticket text-sm"
+                            :class="isIngredientInOrder(ingredient) ? 'text-[#b45309] font-medium' : 'text-gray-700'"
                           >
                             {{ ingredient }}
                           </span>
@@ -2208,45 +2401,46 @@ onMounted(checkAuth)
                     </div>
 
                     <!-- Prep Comment Section -->
-                    <div class="border-t border-gray-200 dark:border-gray-700 pt-3">
+                    <div class="border-t border-gray-200 pt-3">
                       <div class="flex items-center gap-2 mb-2">
-                        <UIcon name="i-heroicons-chat-bubble-bottom-center-text" class="w-4 h-4 text-purple-500" />
-                        <h4 class="text-xs font-semibold text-gray-500 uppercase">Prep Notes</h4>
-                        <span v-if="recipe.prepComment" class="w-2 h-2 rounded-full bg-purple-500"></span>
+                        <UIcon name="i-heroicons-chat-bubble-bottom-center-text" class="w-4 h-4 text-[#8b5cf6]" />
+                        <h4 class="font-station text-xs uppercase tracking-wide text-gray-500">Prep Notes</h4>
+                        <span v-if="recipe.prepComment" class="w-2 h-2 rounded-full bg-[#8b5cf6]"></span>
                       </div>
                       <UTextarea
                         :model-value="recipe.prepComment || ''"
                         placeholder="Any comment for prep..."
                         :rows="2"
-                        class="text-sm"
+                        class="font-ticket text-sm"
                         @update:model-value="updatePrepComment(categoryIndex, recipeIndex, $event)"
                       />
                     </div>
 
-                    <!-- Steps Section - Collapsible -->
-                    <div class="border-t border-gray-200 dark:border-gray-700 pt-3">
+                    <!-- Steps Section - Collapsible (Prep List connection) -->
+                    <div class="border-t border-gray-200 pt-3">
                       <div
                         class="flex items-center justify-between mb-2 cursor-pointer"
                         @click="toggleRecipeExpand(recipe.id)"
                       >
-                        <h4 class="text-xs font-semibold text-gray-500 uppercase flex items-center gap-2">
+                        <h4 class="font-station text-xs uppercase tracking-wide text-gray-500 flex items-center gap-2">
                           <UIcon
                             :name="expandedRecipeId === recipe.id ? 'i-heroicons-chevron-down' : 'i-heroicons-chevron-right'"
                             class="w-4 h-4 text-gray-400"
                           />
-                          <UIcon name="i-heroicons-clipboard-document-list" class="w-4 h-4 text-green-500" />
+                          <UIcon name="i-heroicons-clipboard-document-list" class="w-4 h-4 text-[#22c55e]" />
                           Steps
                           <span class="text-gray-400 font-normal">({{ getRecipeSteps(recipe.instructions).length }})</span>
+                          <span class="font-chalk text-[10px] text-[#22c55e]">→ PREP</span>
                         </h4>
                         <button
                           class="flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium transition-all"
                           :class="areAllStepsSelected(recipe)
-                            ? 'bg-emerald-500 text-white'
-                            : 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-200'"
+                            ? 'bg-[#22c55e] text-white'
+                            : 'bg-[#22c55e]/10 text-[#22c55e] hover:bg-[#22c55e]/20'"
                           @click.stop="toggleAllSteps(recipe)"
                         >
                           <UIcon :name="areAllStepsSelected(recipe) ? 'i-heroicons-x-mark' : 'i-heroicons-arrow-up-tray'" class="w-3 h-3" />
-                          {{ areAllStepsSelected(recipe) ? 'Clear TD' : 'All → TD' }}
+                          {{ areAllStepsSelected(recipe) ? 'Clear' : 'All' }}
                         </button>
                       </div>
                       <!-- Steps list - Expandable -->
@@ -2257,29 +2451,29 @@ onMounted(checkAuth)
                           class="group"
                         >
                           <div
-                            class="flex items-start gap-2 px-2 py-1.5 rounded-lg cursor-pointer transition-all"
+                            class="flex items-start gap-2 px-2 py-1.5 rounded cursor-pointer transition-all border-l-2"
                             :class="isStepInPrep(step)
-                              ? 'bg-green-100 dark:bg-green-900/40 border border-green-400 dark:border-green-600'
-                              : 'hover:bg-gray-100 dark:hover:bg-gray-800'"
+                              ? 'bg-[#22c55e]/10 border-l-[#22c55e]'
+                              : 'border-l-transparent hover:bg-gray-100'"
                             @click="toggleStepInPrep(step)"
                           >
                             <UIcon
                               :name="isStepInPrep(step) ? 'i-heroicons-check-circle-solid' : 'i-heroicons-plus-circle'"
-                              class="w-5 h-5 flex-shrink-0 mt-0.5"
-                              :class="isStepInPrep(step) ? 'text-green-500' : 'text-gray-400'"
+                              class="w-4 h-4 flex-shrink-0 mt-0.5"
+                              :class="isStepInPrep(step) ? 'text-[#22c55e]' : 'text-gray-400'"
                             />
                             <span
-                              class="flex-1 text-sm"
-                              :class="isStepInPrep(step) ? 'text-green-700 dark:text-green-300 font-medium' : ''"
+                              class="flex-1 font-ticket text-sm"
+                              :class="isStepInPrep(step) ? 'text-[#166534] font-medium' : 'text-gray-700'"
                             >
                               {{ step }}
                             </span>
                             <!-- Step comment indicator -->
-                            <span v-if="recipe.stepComments?.[i]" class="w-2 h-2 rounded-full bg-purple-500 flex-shrink-0 mt-1.5"></span>
+                            <span v-if="recipe.stepComments?.[i]" class="w-2 h-2 rounded-full bg-[#8b5cf6] flex-shrink-0 mt-1.5"></span>
                             <!-- Comment button -->
                             <button
                               class="p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity"
-                              :class="recipe.stepComments?.[i] ? 'text-purple-500' : 'text-gray-400 hover:text-purple-500'"
+                              :class="recipe.stepComments?.[i] ? 'text-[#8b5cf6]' : 'text-gray-400 hover:text-[#8b5cf6]'"
                               @click.stop="openStepCommentModal(categoryIndex, recipeIndex, i, step)"
                             >
                               <UIcon name="i-heroicons-chat-bubble-left" class="w-4 h-4" />
@@ -2288,7 +2482,7 @@ onMounted(checkAuth)
                           <!-- Step comment display -->
                           <div
                             v-if="recipe.stepComments?.[i]"
-                            class="ml-9 mr-2 mt-1 mb-2 px-2 py-1.5 bg-purple-50 dark:bg-purple-900/20 rounded text-xs text-purple-700 dark:text-purple-300 border-l-2 border-purple-400"
+                            class="ml-8 mr-2 mt-1 mb-2 px-2 py-1.5 bg-[#8b5cf6]/10 rounded font-ticket text-xs text-[#6d28d9] border-l-2 border-[#8b5cf6]"
                           >
                             {{ recipe.stepComments[i] }}
                           </div>
@@ -2300,12 +2494,37 @@ onMounted(checkAuth)
               </template>
 
               <!-- Empty state -->
-              <div v-if="category.recipes.length === 0" class="text-xs text-teal-400 dark:text-teal-500 italic py-2">
+              <div v-if="category.recipes.length === 0" class="font-ticket text-xs text-gray-500 italic py-3 text-center">
                 No recipes in this category
               </div>
             </div>
           </div>
         </template>
+      </div>
+      </div><!-- End p-3 container -->
+
+      <!-- Status Rail Footer -->
+      <div class="fixed bottom-0 left-0 right-0 status-rail px-4 py-3 flex items-center justify-between z-30">
+        <div class="flex items-center gap-6">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#22c55e]"></span>
+            <span class="font-station text-xs uppercase tracking-wide text-gray-400">Prep</span>
+            <span class="font-ticket text-sm text-white">{{ selectedCount }}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b]"></span>
+            <span class="font-station text-xs uppercase tracking-wide text-gray-400">Order</span>
+            <span class="font-ticket text-sm text-white">{{ displayOrderItems.length }}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#ef4444] animate-pulse"></span>
+            <span class="font-station text-xs uppercase tracking-wide text-gray-400">Linked</span>
+            <span class="font-ticket text-sm text-white">{{ linkedCount }}</span>
+          </div>
+        </div>
+        <div class="font-chalk text-xs text-gray-500">
+          Kitchen Station
+        </div>
       </div>
     </UMain>
 
