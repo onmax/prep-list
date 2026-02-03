@@ -1572,45 +1572,46 @@ onMounted(checkAuth)
         <template v-for="(drawer, drawerIndex) in (editMode ? drawers : filteredDrawers)" :key="drawer.name">
           <div
             v-if="editMode || drawer.items.length > 0"
-            class="drawer-card rounded-xl bg-elevated border border-default overflow-hidden"
-            :class="getDrawerColor(drawerIndex)"
+            class="drawer-card rounded-xl overflow-hidden"
+            :class="[getDrawerColor(drawerIndex), editMode ? 'bg-[var(--cat-color)] border border-white/20' : 'bg-elevated border border-default']"
           >
             <!-- Drawer Header -->
             <button
-              class="drawer-header w-full flex items-center justify-between px-4 py-3"
+              class="w-full flex items-center justify-between px-4 py-3"
+              :class="editMode ? 'bg-black/10' : 'drawer-header'"
               @click="!editMode && toggleDrawerExpanded(drawer.name)"
             >
               <div class="flex items-center gap-3">
                 <!-- Reorder in edit mode -->
                 <div v-if="editMode" class="flex flex-col -my-1" @click.stop>
                   <button
-                    class="p-0.5 hover:bg-accented rounded disabled:opacity-30"
+                    class="p-0.5 hover:bg-white/10 rounded disabled:opacity-30"
                     :disabled="drawerIndex === 0"
                     @click="moveDrawerUp(drawerIndex)"
                   >
-                    <UIcon name="i-heroicons-chevron-up" class="w-4 h-4" />
+                    <UIcon name="i-heroicons-chevron-up" class="w-4 h-4 text-white" />
                   </button>
                   <button
-                    class="p-0.5 hover:bg-accented rounded disabled:opacity-30"
+                    class="p-0.5 hover:bg-white/10 rounded disabled:opacity-30"
                     :disabled="drawerIndex === drawers.length - 1"
                     @click="moveDrawerDown(drawerIndex)"
                   >
-                    <UIcon name="i-heroicons-chevron-down" class="w-4 h-4" />
+                    <UIcon name="i-heroicons-chevron-down" class="w-4 h-4 text-white" />
                   </button>
                 </div>
-                <UIcon v-if="drawer.icon" :name="drawer.icon" class="w-5 h-5 drawer-header-text" />
-                <span class="font-semibold drawer-header-text">{{ drawer.name }}</span>
-                <span class="counter-badge">
+                <UIcon v-if="drawer.icon" :name="drawer.icon" class="w-5 h-5" :class="editMode ? 'text-white' : 'drawer-header-text'" />
+                <span class="font-semibold" :class="editMode ? 'text-white' : 'drawer-header-text'">{{ drawer.name }}</span>
+                <span :class="editMode ? 'text-xs px-2 py-0.5 rounded-full bg-white/20 text-white font-medium' : 'counter-badge'">
                   {{ drawer.items.filter(i => i.checked).length }}/{{ drawer.items.length }}
                 </span>
               </div>
               <div class="flex items-center gap-2">
                 <template v-if="editMode">
-                  <button class="p-1.5 hover:bg-accented rounded-lg" @click.stop="openEditDrawer(drawerIndex)">
-                    <UIcon name="i-heroicons-pencil" class="w-4 h-4 text-muted" />
+                  <button class="p-1.5 hover:bg-white/10 rounded-lg" @click.stop="openEditDrawer(drawerIndex)">
+                    <UIcon name="i-heroicons-pencil" class="w-4 h-4 text-white/70" />
                   </button>
-                  <button class="p-1.5 hover:bg-accented rounded-lg" @click.stop="deleteDrawer(drawerIndex)">
-                    <UIcon name="i-heroicons-trash" class="w-4 h-4 text-muted" />
+                  <button class="p-1.5 hover:bg-white/10 rounded-lg" @click.stop="deleteDrawer(drawerIndex)">
+                    <UIcon name="i-heroicons-trash" class="w-4 h-4 text-white/70" />
                   </button>
                 </template>
                 <UIcon
@@ -1622,7 +1623,7 @@ onMounted(checkAuth)
             </button>
 
             <!-- Drawer Items -->
-            <div v-if="editMode || isDrawerExpanded(drawer.name)" class="border-t border-default">
+            <div v-if="editMode || isDrawerExpanded(drawer.name)" :class="editMode ? 'border-t border-white/20 bg-black/10' : 'border-t border-default'">
               <div v-for="(item, itemIndex) in drawer.items" :key="item.name" class="item-row" :class="{ 'item-checked': item.checked }">
                 <div class="flex items-center gap-3 px-4 py-3">
                   <template v-if="editMode">
@@ -1633,12 +1634,12 @@ onMounted(checkAuth)
                       :color="item.linkedToOrder ? 'warning' : 'neutral'"
                       @click="toggleItemLink(drawerIndex, itemIndex)"
                     />
-                    <span class="flex-1 text-default">{{ item.name }}</span>
-                    <button class="p-1.5 hover:bg-accented rounded-lg" @click="openEditItem(drawerIndex, itemIndex)">
-                      <UIcon name="i-heroicons-pencil" class="w-4 h-4 text-muted" />
+                    <span class="flex-1 text-white font-medium">{{ item.name }}</span>
+                    <button class="p-1.5 hover:bg-white/10 rounded-lg" @click="openEditItem(drawerIndex, itemIndex)">
+                      <UIcon name="i-heroicons-pencil" class="w-4 h-4 text-white/70" />
                     </button>
-                    <button class="p-1.5 hover:bg-accented rounded-lg" @click="deleteItem(drawerIndex, itemIndex)">
-                      <UIcon name="i-heroicons-trash" class="w-4 h-4 text-muted" />
+                    <button class="p-1.5 hover:bg-white/10 rounded-lg" @click="deleteItem(drawerIndex, itemIndex)">
+                      <UIcon name="i-heroicons-trash" class="w-4 h-4 text-white/70" />
                     </button>
                   </template>
                   <template v-else>
@@ -1661,7 +1662,7 @@ onMounted(checkAuth)
               <!-- Add item button -->
               <button
                 v-if="editMode"
-                class="w-full px-4 py-3 text-left text-sm text-muted hover:bg-accented transition-colors flex items-center gap-2 border-t border-default"
+                class="w-full px-4 py-3 text-left text-sm text-white/70 hover:text-white hover:bg-white/10 transition-colors flex items-center gap-2 border-t border-white/10"
                 @click="openAddItem(drawerIndex)"
               >
                 <UIcon name="i-heroicons-plus" class="w-4 h-4" />
