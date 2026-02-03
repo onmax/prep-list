@@ -1,192 +1,177 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
 
-/* ===== Professional Kitchen Station Theme ===== */
-
-/* Color Palette */
+/* Clean Prep List Theme */
 :root {
-  --steel-dark: #1a1d21;
-  --steel-light: #2d3138;
-  --brushed-metal: #3d424a;
-  --chrome: #5a6272;
-  --station-prep: #22c55e;
-  --station-order: #f59e0b;
-  --station-recipe: #14b8a6;
-  --status-fire: #ef4444;
-  --ticket-paper: #fffef5;
+  /* Override UI radius for sharper look */
+  --ui-radius: 0.5rem;
+
+  /* Category colors - bright, distinct, high contrast */
+  --cat-green: #16a34a;
+  --cat-teal: #0d9488;
+  --cat-amber: #d97706;
+  --cat-red: #dc2626;
+  --cat-violet: #7c3aed;
+  --cat-blue: #2563eb;
+  --cat-pink: #db2777;
+  --cat-cyan: #0891b2;
 }
 
-/* Font Classes */
-.font-station {
-  font-family: 'Oswald', sans-serif;
-  letter-spacing: 0.05em;
+/* Font setup */
+.font-display {
+  font-family: system-ui, -apple-system, sans-serif;
+  font-weight: 600;
 }
 
-.font-ticket {
-  font-family: 'Source Code Pro', monospace;
+.font-mono {
+  font-family: ui-monospace, 'SF Mono', monospace;
 }
 
-.font-chalk {
-  font-family: 'Permanent Marker', cursive;
+/* Category color classes */
+.cat-green { --cat-color: var(--cat-green); }
+.cat-teal { --cat-color: var(--cat-teal); }
+.cat-amber { --cat-color: var(--cat-amber); }
+.cat-red { --cat-color: var(--cat-red); }
+.cat-violet { --cat-color: var(--cat-violet); }
+.cat-blue { --cat-color: var(--cat-blue); }
+.cat-pink { --cat-color: var(--cat-pink); }
+.cat-cyan { --cat-color: var(--cat-cyan); }
+
+/* Drawer card styles */
+.drawer-card {
+  border-left: 4px solid var(--cat-color);
+  transition: box-shadow 0.15s ease;
 }
 
-/* Station Backgrounds */
-.bg-steel-dark { background-color: var(--steel-dark); }
-.bg-steel-light { background-color: var(--steel-light); }
-.bg-brushed-metal { background-color: var(--brushed-metal); }
-.bg-ticket { background-color: var(--ticket-paper); }
-
-/* Station Colors */
-.text-station-prep { color: var(--station-prep); }
-.text-station-order { color: var(--station-order); }
-.text-station-recipe { color: var(--station-recipe); }
-.text-status-fire { color: var(--status-fire); }
-
-.bg-station-prep { background-color: var(--station-prep); }
-.bg-station-order { background-color: var(--station-order); }
-.bg-station-recipe { background-color: var(--station-recipe); }
-
-.border-station-prep { border-color: var(--station-prep); }
-.border-station-order { border-color: var(--station-order); }
-.border-station-recipe { border-color: var(--station-recipe); }
-
-/* Brushed Metal Gradient */
-.bg-brushed-gradient {
-  background: linear-gradient(135deg, #3d424a 0%, #2d3138 50%, #3d424a 100%);
+.drawer-card:hover {
+  box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.1);
 }
 
-/* Ticket Paper Texture */
-.ticket-card {
-  background-color: var(--ticket-paper);
-  background-image:
-    repeating-linear-gradient(
-      0deg,
-      transparent,
-      transparent 1.5rem,
-      rgba(0, 0, 0, 0.02) 1.5rem,
-      rgba(0, 0, 0, 0.02) 1.55rem
-    );
+/* Drawer header */
+.drawer-header {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cat-color) 8%, transparent), transparent);
 }
 
-/* Perforation Edge */
-.perforation-top {
-  border-top: 2px dashed rgba(0, 0, 0, 0.15);
+.drawer-header-text {
+  color: var(--cat-color);
 }
 
-.perforation-bottom {
-  border-bottom: 2px dashed rgba(0, 0, 0, 0.15);
+/* Item checkbox styling for better visibility */
+.item-row {
+  transition: background-color 0.1s ease;
 }
 
-/* ===== Animations ===== */
-
-/* Link Pulse Animation */
-@keyframes link-pulse {
-  0%, 100% {
-    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4);
-  }
-  50% {
-    box-shadow: 0 0 20px 5px rgba(245, 158, 11, 0.2);
-  }
+.item-row:hover {
+  background-color: var(--ui-color-neutral-100);
 }
 
-.animate-link-pulse {
-  animation: link-pulse 2s ease-in-out infinite;
+.dark .item-row:hover {
+  background-color: var(--ui-color-neutral-800);
 }
 
-/* Ticket Enter Animation */
-@keyframes ticket-enter {
-  from {
-    transform: translateX(-20px) rotate(-2deg);
-    opacity: 0;
-  }
-  to {
-    transform: translateX(0) rotate(0);
-    opacity: 1;
-  }
+/* Checked item style */
+.item-checked {
+  opacity: 0.5;
 }
 
-.animate-ticket-enter {
-  animation: ticket-enter 0.3s ease-out forwards;
+.item-checked .item-label {
+  text-decoration: line-through;
+  color: var(--ui-color-neutral-400);
 }
 
-/* Station Switch Slide */
-@keyframes slide-in-right {
-  from {
-    transform: translateX(20px);
-    opacity: 0;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-@keyframes slide-in-left {
-  from {
-    transform: translateX(-20px);
-    opacity: 0;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-.animate-slide-right {
-  animation: slide-in-right 0.25s ease-out forwards;
-}
-
-.animate-slide-left {
-  animation: slide-in-left 0.25s ease-out forwards;
-}
-
-/* Ticket Hover Effect */
-.ticket-hover {
-  transition: transform 0.15s ease-out, box-shadow 0.15s ease-out;
-}
-
-.ticket-hover:hover {
-  transform: rotate(-0.5deg) scale(1.01);
-  box-shadow: 0 8px 25px -5px rgba(0, 0, 0, 0.2);
-}
-
-/* Metal Tab Active Notch */
-.tab-notch-active {
+/* Linked item indicator */
+.item-linked {
   position: relative;
 }
 
-.tab-notch-active::after {
+.item-linked::after {
   content: '';
   position: absolute;
-  bottom: -4px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 60%;
-  height: 4px;
-  border-radius: 2px 2px 0 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--cat-amber);
 }
 
-.tab-notch-active.tab-prep::after { background-color: var(--station-prep); }
-.tab-notch-active.tab-order::after { background-color: var(--station-order); }
-.tab-notch-active.tab-recipe::after { background-color: var(--station-recipe); }
-
-/* Linked Item Glow */
-.linked-glow {
-  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.3),
-              0 0 20px rgba(245, 158, 11, 0.15);
+/* Counter badge */
+.counter-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.125rem 0.5rem;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--cat-color) 15%, transparent);
+  color: var(--cat-color);
 }
 
-/* Status Rail */
-.status-rail {
-  background: linear-gradient(180deg, var(--steel-light) 0%, var(--steel-dark) 100%);
-  border-top: 1px solid var(--brushed-metal);
+/* Quick search highlight */
+.search-highlight {
+  background-color: #fef08a;
+  border-radius: 2px;
 }
 
-/* Dark mode adjustments */
-@media (prefers-color-scheme: dark) {
-  .ticket-card {
-    background-color: #2a2a2a;
-    background-image: none;
-    color: #fff;
-  }
+.dark .search-highlight {
+  background-color: #854d0e;
+}
+
+/* Tab navigation */
+.nav-tab {
+  position: relative;
+  padding: 0.75rem 1.5rem;
+  font-weight: 500;
+  color: var(--ui-color-neutral-500);
+  transition: color 0.15s ease;
+}
+
+.nav-tab:hover {
+  color: var(--ui-color-neutral-700);
+}
+
+.dark .nav-tab:hover {
+  color: var(--ui-color-neutral-300);
+}
+
+.nav-tab-active {
+  color: var(--ui-color-neutral-900);
+}
+
+.dark .nav-tab-active {
+  color: white;
+}
+
+.nav-tab-active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: currentColor;
+  border-radius: 3px 3px 0 0;
+}
+
+/* Status dots */
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.status-dot-prep { background-color: var(--cat-green); }
+.status-dot-order { background-color: var(--cat-amber); }
+.status-dot-linked { background-color: var(--cat-red); }
+
+/* Smooth accordion animation */
+.accordion-content {
+  overflow: hidden;
+  transition: height 0.2s ease-out;
+}
+
+/* Empty state */
+.empty-state {
+  padding: 2rem;
+  text-align: center;
+  color: var(--ui-color-neutral-400);
 }
