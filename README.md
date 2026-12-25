@@ -6,13 +6,13 @@ Mobile-first checklist app for restaurant prep work. Single persistent list with
 
 ```bash
 pnpm install
-cp .env.example .env  # Set PIN_CODE (default: 1234)
+cp .env.example .env  # Set NUXT_PIN_CODE and NUXT_SESSION_PASSWORD
 pnpm dev
 ```
 
 ## Features
 
-- PIN auth (localStorage, 24h session)
+- PIN checked on the server, 24h session
 - Single editable prep list
 - Check items, click Save to persist
 - Strikethrough for completed items
@@ -24,4 +24,4 @@ pnpm dev
 
 ## Deploy
 
-Deploy to NuxtHub. Set `PIN_CODE` env var.
+Set `NUXT_PIN_CODE` (six digits) and `NUXT_SESSION_PASSWORD` (32 characters or more) as Worker secrets, never in `wrangler.jsonc`.
