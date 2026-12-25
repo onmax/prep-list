@@ -5,9 +5,14 @@ import { DRAWERS, DRAWERS_VERSION, AVAILABLE_ICONS } from '~/utils/drawers'
 import type { Recipe, RecipeCategory, RecipesBook } from '~/utils/recipes'
 import { DEFAULT_CATEGORIES, RECIPES_VERSION } from '~/utils/recipes'
 
-const authExpiry = useLocalStorage<number | null>('prep-auth-expiry', null)
 const authenticated = ref(false)
+const api = $fetch.create({
+  onResponseError: ({ response }) => {
+    if (response.status === 401) authenticated.value = false
+  }
+})
 const pin = ref<string[]>([])
+const pinError = ref('')
 const loading = ref(false)
 const saving = ref(false)
 const drawers = ref<PrepDrawer[]>([])
@@ -118,34 +123,35 @@ const setDefaultDrawers = () => {
   }))
 }
 
-const checkAuth = async () => {
-  if (authExpiry.value && authExpiry.value > Date.now()) {
-    authenticated.value = true
-    await Promise.all([fetchList(), fetchPreviousItems(), fetchOrderList(), fetchOrderHistory()])
-    return
-  }
+const loadAll = () => Promise.all([fetchList(), fetchPreviousItems(), fetchOrderList(), fetchOrderHistory()])
 
-  authExpiry.value = null
-  authenticated.value = false
+const checkAuth = async () => {
+  const session = await $fetch('/api/auth/check')
+  authenticated.value = session.authenticated
+  if (session.authenticated) await loadAll()
 }
 
 const onPinComplete = async (value: string[]) => {
   loading.value = true
-  const pinCode = value.join('')
-  const data = await $fetch('/api/auth/verify', { method: 'POST', body: { pin: pinCode } })
-  if (data.success) {
-    authenticated.value = true
-    authExpiry.value = Date.now() + (24 * 60 * 60 * 1000)
-    await Promise.all([fetchList(), fetchPreviousItems(), fetchOrderList(), fetchOrderHistory()])
-  } else {
-    pin.value = []
+  pinError.value = ''
+  try {
+    const { success } = await $fetch('/api/auth/verify', { method: 'POST', body: { pin: value.join('') } })
+    if (success) {
+      authenticated.value = true
+      await loadAll()
+    } else {
+      pinError.value = 'Wrong PIN'
+    }
+  } catch (error) {
+    pinError.value = (error as { statusMessage?: string }).statusMessage || 'Could not check the PIN'
   }
+  pin.value = []
   loading.value = false
 }
 
 const fetchList = async () => {
   try {
-    const data = await $fetch('/api/list', { cache: 'no-store', query: { t: Date.now() } }) as PrepList | null
+    const data = await api('/api/list', { cache: 'no-store', query: { t: Date.now() } }) as PrepList | null
     console.log('Fetched from KV:', data)
     if (data?.drawers && data?.version === DRAWERS_VERSION) {
       drawers.value = data.drawers
@@ -162,7 +168,7 @@ const saveList = async () => {
   saving.value = true
   console.log('Saving to KV:', drawers.value)
   try {
-    await $fetch('/api/list', { method: 'POST', body: { drawers: drawers.value, version: DRAWERS_VERSION }, cache: 'no-store' })
+    await api('/api/list', { method: 'POST', body: { drawers: drawers.value, version: DRAWERS_VERSION }, cache: 'no-store' })
     console.log('Saved successfully')
   } catch (error) {
     console.error('Failed to save list', error)
@@ -255,7 +261,7 @@ const exactMatch = computed(() => {
 
 const fetchPreviousItems = async () => {
   try {
-    const items = await $fetch<string[]>('/api/previous-items', { cache: 'no-store' })
+    const items = await api<string[]>('/api/previous-items', { cache: 'no-store' })
     previousItems.value = items || []
   } catch (error) {
     console.error('Failed to fetch previous items', error)
@@ -264,7 +270,7 @@ const fetchPreviousItems = async () => {
 
 const saveToPreviousItems = async (item: string) => {
   try {
-    await $fetch('/api/previous-items', { method: 'POST', body: { item } })
+    await api('/api/previous-items', { method: 'POST', body: { item } })
     await fetchPreviousItems()
   } catch (error) {
     console.error('Failed to save to previous items', error)
@@ -340,7 +346,7 @@ const isLinkedItem = (itemName: string) => {
 
 const fetchOrderList = async () => {
   try {
-    const items = await $fetch<string[]>('/api/order-list', { cache: 'no-store' })
+    const items = await api<string[]>('/api/order-list', { cache: 'no-store' })
     orderItems.value = items || []
   } catch (error) {
     console.error('Failed to fetch order list', error)
@@ -349,7 +355,7 @@ const fetchOrderList = async () => {
 
 const fetchOrderHistory = async () => {
   try {
-    const items = await $fetch<string[]>('/api/order-history', { cache: 'no-store' })
+    const items = await api<string[]>('/api/order-history', { cache: 'no-store' })
     orderHistory.value = items || []
   } catch (error) {
     console.error('Failed to fetch order history', error)
@@ -358,7 +364,7 @@ const fetchOrderHistory = async () => {
 
 const saveOrderList = async () => {
   try {
-    await $fetch('/api/order-list', { method: 'POST', body: { items: orderItems.value } })
+    await api('/api/order-list', { method: 'POST', body: { items: orderItems.value } })
   } catch (error) {
     console.error('Failed to save order list', error)
   }
@@ -366,7 +372,7 @@ const saveOrderList = async () => {
 
 const saveToOrderHistory = async (item: string) => {
   try {
-    await $fetch('/api/order-history', { method: 'POST', body: { item } })
+    await api('/api/order-history', { method: 'POST', body: { item } })
     await fetchOrderHistory()
   } catch (error) {
     console.error('Failed to save to order history', error)
@@ -630,7 +636,7 @@ const setDefaultRecipeCategories = () => {
 
 const fetchRecipes = async () => {
   try {
-    const data = await $fetch('/api/recipes', { cache: 'no-store', query: { t: Date.now() } }) as RecipesBook | null
+    const data = await api('/api/recipes', { cache: 'no-store', query: { t: Date.now() } }) as RecipesBook | null
     console.log('Fetched recipes from KV:', data)
     if (data?.categories && data?.version === RECIPES_VERSION) {
       recipeCategories.value = data.categories
@@ -647,7 +653,7 @@ const saveRecipes = async () => {
   savingRecipes.value = true
   console.log('Saving recipes to KV:', recipeCategories.value)
   try {
-    await $fetch('/api/recipes', { method: 'POST', body: { categories: recipeCategories.value, version: RECIPES_VERSION }, cache: 'no-store' })
+    await api('/api/recipes', { method: 'POST', body: { categories: recipeCategories.value, version: RECIPES_VERSION }, cache: 'no-store' })
     console.log('Recipes saved successfully')
   } catch (error) {
     console.error('Failed to save recipes', error)
@@ -883,7 +889,7 @@ const importFromUrl = async () => {
   createError.value = ''
 
   try {
-    const result = await $fetch('/api/parse-recipe-url', {
+    const result = await api('/api/parse-recipe-url', {
       method: 'POST',
       body: { url: importUrl.value.trim() }
     }) as { name: string, ingredients: string[], instructions: string }
@@ -1076,7 +1082,7 @@ const getItemName = async (ingredient: string): Promise<string> => {
   }
 
   try {
-    const { item } = await $fetch('/api/parse-ingredient', {
+    const { item } = await api('/api/parse-ingredient', {
       method: 'POST',
       body: { ingredient }
     })
@@ -1360,7 +1366,7 @@ onMounted(checkAuth)
       <h2 class="text-xl font-semibold text-highlighted">Enter PIN</h2>
       <UPinInput
         v-model="pin"
-        :length="4"
+        :length="6"
         type="number"
         mask
         otp
@@ -1370,6 +1376,7 @@ onMounted(checkAuth)
         @complete="onPinComplete"
       />
       <p v-if="loading" class="text-sm text-muted">Verifying...</p>
+      <p v-else-if="pinError" role="alert" class="text-sm text-error">{{ pinError }}</p>
     </div>
   </UMain>
 

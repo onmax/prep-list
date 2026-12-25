@@ -1,13 +1,17 @@
 export default defineEventHandler(async (event) => {
-  const { pin } = await readBody(event)
-  const correctPin = useRuntimeConfig().pinCode || '1234'
+  const { pinCode } = useRuntimeConfig(event)
+  if (!pinCode) throw createError({ statusCode: 500, statusMessage: 'NUXT_PIN_CODE is not set' })
 
-  console.log('PIN check:', { received: pin, expected: correctPin, match: pin === correctPin })
-
-  if (String(pin) === String(correctPin)) {
-    setCookie(event, 'prep-auth', 'verified', { httpOnly: true, maxAge: 60 * 60 * 24 * 7 })
-    return { success: true }
+  if (!import.meta.dev) {
+    const ip = getRequestHeader(event, 'cf-connecting-ip') || 'unknown'
+    const { success } = await event.context.cloudflare.env.PIN_ATTEMPTS.limit({ key: ip })
+    if (!success) throw createError({ statusCode: 429, statusMessage: 'Too many tries. Wait a minute.' })
   }
 
-  return { success: false }
+  const { pin } = await readBody(event)
+  if (String(pin) !== String(pinCode)) return { success: false }
+
+  const session = await useAuthSession(event)
+  await session.update({ verified: true })
+  return { success: true }
 })
