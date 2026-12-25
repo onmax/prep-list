@@ -7,6 +7,6 @@ export default defineNuxtConfig({
   nitro: {
     preset: 'cloudflare_module'
   },
-  runtimeConfig: { pinCode: process.env.PIN_CODE || '1234' },
+  runtimeConfig: { pinCode: '', sessionPassword: '' },
   css: ['~/assets/css/main.css']
 })
